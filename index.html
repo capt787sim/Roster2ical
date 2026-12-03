@@ -257,7 +257,7 @@
       <button type="button" class="rp-box" id="rangeBox" aria-haspopup="dialog" aria-expanded="false"><span id="rangeBoxText">Select dates</span><span class="rp-caret" aria-hidden="true">▾</span></button>
       <div class="rp-pop" id="rangePop" role="dialog" aria-label="Choose date range" hidden></div>
     </div>
-    <div class="hint2">Calendar duties within these dates are compared to the roster file for change or deletion. Calendar duties outside of these dates are ignored.</div>
+    <div class="hint2">Calendar duties within these dates are compared to the roster file for change or deletion. Calendar duties outside of these dates are ignored. Tap the dropdown to change the date range.</div>
     <div id="diffBox" class="diff"></div>
     <div id="genResult"></div>
   </div>
@@ -299,7 +299,7 @@
 
   <footer>
     Rosters are read on this device. Publishing sends the events only to your own password-protected calendar feed.<br>
-    v2.7 — built 2026-12-03
+    v2.8 — built 2026-12-03
   </footer>
 </div>
 
@@ -1271,16 +1271,13 @@ async function runCheck(){
   current.forEach(p => { if(!inIds.has(p.uid) && p.date >= from && p.date <= to) removed.push(p); });
 
   diffBox.innerHTML = '';
-  const tot = document.createElement('div'); tot.className = 'totals';
-  tot.textContent = `${company} calendar: ${added.length} new, ${changed.length} changed, ${removed.length} cancelled, ${same} unchanged.`;
-  diffBox.appendChild(tot);
   const section = (title, cls, items, fmt) => {
     if(!items.length) return;
     const h = document.createElement('h3'); h.className = cls; h.textContent = title; diffBox.appendChild(h);
     const ul = document.createElement('ul'); items.forEach(x => ul.appendChild(li(fmt(x)))); diffBox.appendChild(ul);
   };
   section('New', 'new', added, fmtEv);
-  section('Changed', 'chg', changed, x => fmtEv(x.e) + ' — ' + x.diffs.join('; '));
+  section('Amended', 'chg', changed, x => fmtEv(x.e) + ' — ' + x.diffs.join('; '));
   const outsideRoster = e => rosterRange && (e.date < rosterRange.from || e.date > rosterRange.to);
   const outside = removed.filter(outsideRoster);
   section('Cancelled (will be removed)', 'del', removed.filter(e => !outsideRoster(e)), fmtEv);
@@ -1293,9 +1290,10 @@ async function runCheck(){
     diffBox.appendChild(w);
   }
   const nothing = !added.length && !changed.length && !removed.length;
-  if(nothing){ const n = document.createElement('div'); n.className = 'hint2'; n.textContent = 'Your calendar already matches this roster.'; diffBox.appendChild(n); }
+  if(nothing){ const n = document.createElement('div'); n.className = 'hint2'; n.textContent = 'Your calendar matches this roster.'; diffBox.appendChild(n); }
   const btn = document.createElement('button'); btn.className = nothing ? 'secondary' : 'good'; btn.style.marginTop = '12px';
-  btn.textContent = 'Publish to Calendar';
+  btn.textContent = nothing ? 'Publish to Calendar anyway' : 'Publish to Calendar';
+  btn.dataset.label = btn.textContent;
   diffBox.appendChild(btn);
   pendingPublish = {slug, from, to, incoming};
   btn.addEventListener('click', () => publish(btn));
@@ -1323,7 +1321,7 @@ async function publish(btn){
     msg('Subscription address for this calendar (only needed once, when setting up a phone):');
     const a = document.createElement('div'); a.className = 'feedaddr'; a.textContent = `${cfg.url}/${p.slug}.ics`; out.appendChild(a);
   }catch(err){
-    btn.disabled = false; btn.textContent = 'Publish to Calendar';
+    btn.disabled = false; btn.textContent = btn.dataset.label || 'Publish to Calendar';
     msg(err.message.startsWith('The ') || err.message.startsWith('One ') || err.message.startsWith('Too ') ? err.message : "Couldn't reach your calendar feed. Check your connection and try again.", 'err');
   }
 }
