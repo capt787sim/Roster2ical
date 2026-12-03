@@ -121,6 +121,23 @@
   }
   footer{text-align:center;color:var(--muted);font-size:11.5px;margin-top:30px;line-height:1.6;}
   .company{display:inline-block;font-weight:700;padding:4px 10px;border-radius:20px;background:rgba(63,214,139,.15);color:var(--accent2);margin-bottom:10px;}
+  .rp-field{position:relative;max-width:360px;margin-bottom:4px;}
+  button.rp-box{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 10px;font-size:14px;font-weight:400;width:100%;text-align:left;font-family:inherit;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  button.rp-box:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+  .rp-caret{color:var(--muted);font-size:12px;}
+  .rp-pop{position:absolute;z-index:30;top:100%;left:0;margin-top:6px;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px;width:300px;max-width:calc(100vw - 32px);box-shadow:0 12px 32px rgba(0,0,0,.45);}
+  .rp-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:14px;font-weight:600;}
+  button.rp-nav{background:transparent;border:1px solid var(--border);color:var(--text);padding:3px 10px;border-radius:6px;font-size:14px;font-weight:400;}
+  .rp-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px 0;text-align:center;}
+  .rp-dow{font-size:11px;color:var(--muted);padding:4px 0;}
+  button.rp-day{background:transparent;color:var(--text);border:none;border-radius:6px;padding:7px 0;font-size:13px;font-weight:400;width:100%;}
+  button.rp-day:hover{background:var(--panel2);}
+  button.rp-day.roster{box-shadow:inset 0 -2px 0 var(--accent2);}
+  button.rp-day.in{background:rgba(91,140,255,.2);border-radius:0;}
+  button.rp-day.end{background:var(--accent);color:#fff;border-radius:6px;}
+  .rp-msg{font-size:12px;color:var(--muted);margin-top:8px;min-height:16px;}
+  .rp-foot{display:flex;justify-content:space-between;gap:8px;margin-top:8px;}
+  .rp-foot button{padding:6px 10px;font-size:12px;}
   .hint2{font-size:12px;color:var(--muted);margin:6px 0 12px;line-height:1.5;}
   .diff{margin-top:12px;font-size:13px;line-height:1.5;}
   .diff h3{font-size:13px;margin:12px 0 4px;}
@@ -234,11 +251,13 @@
   <div class="panel" id="generatePanel">
     <h2>3. Publish to Calendar</h2>
     <div id="companyLine"></div>
-    <div class="settings-grid two-col">
-      <div class="field"><label>Roster covers from</label><input type="date" id="rangeFrom"></div>
-      <div class="field"><label>Roster covers to</label><input type="date" id="rangeTo"></div>
+    <div class="field rp-field">
+      <label for="rangeBox">Roster File Date Range</label>
+      <input type="hidden" id="rangeFrom"><input type="hidden" id="rangeTo">
+      <button type="button" class="rp-box" id="rangeBox" aria-haspopup="dialog" aria-expanded="false"><span id="rangeBoxText">Select dates</span><span class="rp-caret" aria-hidden="true">▾</span></button>
+      <div class="rp-pop" id="rangePop" role="dialog" aria-label="Choose date range" hidden></div>
     </div>
-    <div class="hint2">Duties already in your calendar between these dates are replaced by this roster, so changes and cancellations come through. Duties before and after these dates are kept.</div>
+    <div class="hint2">Calendar duties within these dates are compared to the roster file for change or deletion. Calendar duties outside of these dates are ignored.</div>
     <div id="diffBox" class="diff"></div>
     <div id="genResult"></div>
   </div>
@@ -280,7 +299,7 @@
 
   <footer>
     Rosters are read on this device. Publishing sends the events only to your own password-protected calendar feed.<br>
-    v2.6 — built 2026-12-03
+    v2.7 — built 2026-12-03
   </footer>
 </div>
 
@@ -1064,6 +1083,7 @@ function afterLoad(){
   document.getElementById('rangeFrom').value = from || '';
   document.getElementById('rangeTo').value = to || '';
   rosterRange = (from && to) ? {from, to} : null;
+  refreshRangeBox();
   rangeWidened = false;
   clearDiff();
   scheduleCheck(0);
@@ -1080,8 +1100,84 @@ function restoreRosterDates(){
   document.getElementById('rangeFrom').value = rosterRange.from;
   document.getElementById('rangeTo').value = rosterRange.to;
   rangeWidened = false;
+  refreshRangeBox();
   scheduleCheck(0);
 }
+// ---- single date-range calendar box ----
+const RP_MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const RP_LONG = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+var rpView = null, rpPick = null;
+function rpParse(s){ const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); }
+function rpIso(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function rpFmt(s){ const d = rpParse(s); return d.getDate() + ' ' + RP_MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
+function refreshRangeBox(){
+  const f = document.getElementById('rangeFrom').value, t = document.getElementById('rangeTo').value;
+  document.getElementById('rangeBoxText').textContent = (f && t) ? rpFmt(f) + ' – ' + rpFmt(t) : 'Select dates';
+}
+function renderRangePop(){
+  const pop = document.getElementById('rangePop');
+  const f = document.getElementById('rangeFrom').value, t = document.getElementById('rangeTo').value;
+  const y = rpView.getFullYear(), m = rpView.getMonth();
+  pop.innerHTML = '';
+  const head = document.createElement('div'); head.className = 'rp-head';
+  const prev = document.createElement('button'); prev.type = 'button'; prev.className = 'rp-nav'; prev.textContent = '‹'; prev.setAttribute('aria-label', 'Previous month');
+  const next = document.createElement('button'); next.type = 'button'; next.className = 'rp-nav'; next.textContent = '›'; next.setAttribute('aria-label', 'Next month');
+  const title = document.createElement('span'); title.textContent = RP_LONG[m] + ' ' + y;
+  prev.addEventListener('click', () => { rpView = new Date(y, m - 1, 1); renderRangePop(); });
+  next.addEventListener('click', () => { rpView = new Date(y, m + 1, 1); renderRangePop(); });
+  head.append(prev, title, next); pop.appendChild(head);
+  const grid = document.createElement('div'); grid.className = 'rp-grid';
+  ['Mo','Tu','We','Th','Fr','Sa','Su'].forEach(d => { const c = document.createElement('div'); c.className = 'rp-dow'; c.textContent = d; grid.appendChild(c); });
+  const lead = (new Date(y, m, 1).getDay() + 6) % 7;
+  for(let i = 0; i < lead; i++) grid.appendChild(document.createElement('div'));
+  const days = new Date(y, m + 1, 0).getDate();
+  for(let d = 1; d <= days; d++){
+    const iso = rpIso(new Date(y, m, d));
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'rp-day'; b.textContent = d;
+    if(rosterRange && iso >= rosterRange.from && iso <= rosterRange.to) b.classList.add('roster');
+    if(rpPick){ if(iso === rpPick) b.classList.add('end'); }
+    else if(f && t){ if(iso === f || iso === t) b.classList.add('end'); else if(iso > f && iso < t) b.classList.add('in'); }
+    b.addEventListener('click', () => pickRangeDay(iso));
+    grid.appendChild(b);
+  }
+  pop.appendChild(grid);
+  const msg = document.createElement('div'); msg.className = 'rp-msg';
+  msg.textContent = rpPick ? 'Now choose the end date.' : 'Choose a start date, then an end date. Green underline = roster file dates.';
+  pop.appendChild(msg);
+  const foot = document.createElement('div'); foot.className = 'rp-foot';
+  const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'secondary'; reset.textContent = 'Use roster file date range';
+  reset.disabled = !rosterRange;
+  reset.addEventListener('click', () => { closeRangePop(); restoreRosterDates(); });
+  const done = document.createElement('button'); done.type = 'button'; done.className = 'secondary'; done.textContent = 'Close';
+  done.addEventListener('click', closeRangePop);
+  foot.append(reset, done); pop.appendChild(foot);
+}
+function pickRangeDay(iso){
+  if(!rpPick){ rpPick = iso; renderRangePop(); return; }
+  const a = rpPick < iso ? rpPick : iso, b = rpPick < iso ? iso : rpPick;
+  rpPick = null;
+  document.getElementById('rangeFrom').value = a;
+  document.getElementById('rangeTo').value = b;
+  refreshRangeBox();
+  closeRangePop();
+  document.getElementById('rangeFrom').dispatchEvent(new Event('change'));
+}
+function openRangePop(){
+  const f = document.getElementById('rangeFrom').value;
+  const base = f ? rpParse(f) : new Date();
+  rpView = new Date(base.getFullYear(), base.getMonth(), 1); rpPick = null;
+  renderRangePop();
+  document.getElementById('rangePop').hidden = false;
+  document.getElementById('rangeBox').setAttribute('aria-expanded', 'true');
+}
+function closeRangePop(){
+  rpPick = null;
+  document.getElementById('rangePop').hidden = true;
+  document.getElementById('rangeBox').setAttribute('aria-expanded', 'false');
+}
+document.getElementById('rangeBox').addEventListener('click', () => { document.getElementById('rangePop').hidden ? openRangePop() : closeRangePop(); });
+document.addEventListener('click', ev => { const fld = document.querySelector('.rp-field'); if(fld && !ev.composedPath().includes(fld) && !document.getElementById('rangePop').hidden) closeRangePop(); });
+document.addEventListener('keydown', ev => { if(ev.key === 'Escape' && !document.getElementById('rangePop').hidden) closeRangePop(); });
 function closeModal(){ const m = document.getElementById('widenModal'); if(m) m.remove(); }
 function showWidenWarning(outside){
   closeModal();
