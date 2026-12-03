@@ -1091,10 +1091,10 @@ function showWidenWarning(outside){
   const p1 = document.createElement('p');
   p1.textContent = `Calendar date range (${document.getElementById('rangeFrom').value} to ${document.getElementById('rangeTo').value}) is wider than roster file date range (${rosterRange.from} to ${rosterRange.to}). Publishing will delete calendar events not in the roster file:`;
   const ul = document.createElement('ul'); outside.forEach(e => { const li2 = document.createElement('li'); li2.textContent = fmtEv(e); ul.appendChild(li2); });
-  const p2 = document.createElement('p'); p2.textContent = 'Only keep the wider dates if these duties really have been cancelled.';
+  const p2 = document.createElement('p'); p2.textContent = 'Only use the wider date range if these duties really have been cancelled.';
   const row = document.createElement('div'); row.className = 'row';
-  const keep = document.createElement('button'); keep.className = 'secondary'; keep.textContent = 'Keep wider dates';
-  const back = document.createElement('button'); back.className = 'good'; back.textContent = "Use the roster's dates";
+  const keep = document.createElement('button'); keep.className = 'secondary'; keep.textContent = 'Use wider date range';
+  const back = document.createElement('button'); back.className = 'good'; back.textContent = "Use roster file date range";
   keep.addEventListener('click', closeModal);
   back.addEventListener('click', () => { closeModal(); restoreRosterDates(); });
   row.append(keep, back); box.append(h3, p1, ul, p2, row); wrap.appendChild(box);
