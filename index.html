@@ -280,7 +280,7 @@
 
   <footer>
     Rosters are read on this device. Publishing sends the events only to your own password-protected calendar feed.<br>
-    v2.5 — built 2026-12-03
+    v2.6 — built 2026-12-03
   </footer>
 </div>
 
@@ -1089,7 +1089,7 @@ function showWidenWarning(outside){
   const box = document.createElement('div'); box.className = 'modal'; box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true');
   const h3 = document.createElement('h3'); h3.textContent = outside.length === 1 ? '1 calendar event will be deleted' : outside.length + ' calendar events will be deleted';
   const p1 = document.createElement('p');
-  p1.textContent = `Calendar date range (${document.getElementById('rangeFrom').value} to ${document.getElementById('rangeTo').value}) is wider than roster file date range (${rosterRange.from} to ${rosterRange.to}). Publishing will delete calendar events not in the roster file:`;
+  p1.textContent = `Calendar date range (${document.getElementById('rangeFrom').value} to ${document.getElementById('rangeTo').value}) is wider than roster file date range (${rosterRange.from} to ${rosterRange.to}). Publishing will delete these calendar events which are not within the roster file date range:`;
   const ul = document.createElement('ul'); outside.forEach(e => { const li2 = document.createElement('li'); li2.textContent = fmtEv(e); ul.appendChild(li2); });
   const p2 = document.createElement('p'); p2.textContent = 'Only use the wider date range if these duties really have been cancelled.';
   const row = document.createElement('div'); row.className = 'row';
@@ -1190,9 +1190,9 @@ async function runCheck(){
   section('Cancelled (will be removed)', 'del', removed.filter(e => !outsideRoster(e)), fmtEv);
   if(outside.length){
     const w = document.createElement('div'); w.className = 'outside-warn';
-    const h = document.createElement('h3'); h.className = 'del'; h.textContent = "⚠ Outside the roster's dates — will be deleted"; w.appendChild(h);
+    const h = document.createElement('h3'); h.className = 'del'; h.textContent = "⚠ Outside the roster file date range — will be deleted"; w.appendChild(h);
     const ul = document.createElement('ul'); outside.forEach(x => ul.appendChild(li(fmtEv(x)))); w.appendChild(ul);
-    const b = document.createElement('button'); b.className = 'linkbtn'; b.textContent = "Use the roster's dates instead (" + rosterRange.from + ' to ' + rosterRange.to + ')';
+    const b = document.createElement('button'); b.className = 'linkbtn'; b.textContent = "Use roster file date range instead (" + rosterRange.from + ' to ' + rosterRange.to + ')';
     b.addEventListener('click', restoreRosterDates); w.appendChild(b);
     diffBox.appendChild(w);
   }
