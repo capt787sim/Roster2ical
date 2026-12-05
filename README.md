@@ -3,7 +3,7 @@
 Turns CAE and IFS simulator rosters (PDF or spreadsheet) into duties in two iCloud calendars:
 **CAE - SIM Instruction** and **IFS - SIM Instruction**.
 
-Current version: **3.8** (5 December 2026)
+Current version: **3.9** (5 December 2026)
 
 ## How it works
 
@@ -25,7 +25,7 @@ The calendars are normal iCloud calendars, so they appear on every device and ca
 | File | Where it goes |
 |---|---|
 | `index.html` | This repository: the live converter |
-| `v3-8.html` (etc.) | This repository: test versions. Any name other than `index.html` publishes to the **TEST** calendars |
+| `v3-9.html` (etc.) | This repository: test versions. Any name other than `index.html` publishes to the **TEST** calendars |
 | `Roster Sync.js` | iCloud Drive, in the **Scriptable** folder (not in this repository) |
 | `README.md` | This repository |
 
@@ -33,16 +33,17 @@ The calendars are normal iCloud calendars, so they appear on every device and ca
 
 | Company | Location |
 |---|---|
-| CAE | Fleming Way, Crawley, RH10 9DP, England |
+| CAE | Diamond Point Fleming Way, Northgate Crawley RH10 9DP |
 | IFS | London Training Centre, 2-3 Gatwick Road, Crawley RH10 9BG |
 
 ## Version history
 
 | Version | Date | Changes |
 |---|---|---|
+| 3.9 | 5 Dec 2026 | CAE location uses Apple Maps' own wording, including the district (Northgate). |
 | 3.8 | 5 Dec 2026 | CAE notes give students' first names, found in the roster's client list. Capitalised surnames tidied. |
 | 3.7 | 5 Dec 2026 | Fixed the result not showing after publishing. Publish with an empty table to clear a date range. "Start afresh" option. |
-| 3.6 | 5 Dec 2026 | CAE location changed to street and postcode, so Calendar recognises it. README added. |
+| 3.6 | 5 Dec 2026 | CAE location tried as street and postcode (not recognised). README added. |
 | 3.5 | 5 Dec 2026 | CAE location tried with the company name (not recognised). |
 | 3.4 | 5 Dec 2026 | CAE notes include Sim Start and Sim End. |
 | 3.3 | 5 Dec 2026 | CAE location tried as "CAE Gatwick" (not recognised). |
