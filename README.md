@@ -1,19 +1,52 @@
 # Roster to Calendar
 
-**Version 2.4** (3 December 2026)
+Turns CAE and IFS simulator rosters (PDF or spreadsheet) into duties in two iCloud calendars:
+**CAE - SIM Instruction** and **IFS - SIM Instruction**.
 
-Converts CAE (PDF) and IFS (spreadsheet, formerly ACRON) rosters into calendar events and publishes them to a private, password-protected calendar feed for each company. Your iPhone subscribes to each feed once and then updates itself: new, changed and cancelled duties all come through, and past duties are kept.
+Current version: **3.6** (5 December 2026)
 
-- `index.html`: the converter (runs in the browser; host it on GitHub Pages as before)
-- `worker.js`: the Cloudflare Worker that stores the feeds (paste into Cloudflare). Unchanged since 2.0, so there is no need to paste it again.
+## How it works
 
-See the "Roster to Calendar v2.0 — Setup Guide" for step-by-step setup.
+1. Open the converter (`index.html`) in Safari on an iPhone or iPad and load a roster. It works out the company from the file and shows the duties in a table you can edit.
+2. Tap **Publish to Calendar**, then **Open** when Safari asks to open Scriptable.
+3. The **Roster Sync** script in the Scriptable app compares the roster with the calendar, adds, amends and deletes duties, and brings you back to the converter with a list of what changed.
+
+The calendars are normal iCloud calendars, so they appear on every device and can be shared with family (view only).
+
+- Only the dates in the chosen date range are compared. Duties outside it are left alone.
+- A duty is only rewritten when the roster changes it, so notes added in Calendar stay put.
+- A duty deleted in Calendar stays deleted unless the roster changes it.
+- Each duty's location is the building's address, so iOS can offer Time to Leave. The simulator and its start and end times go in the notes.
+- Publishing works on iPhone and iPad only. No Cloudflare or server is involved.
+
+## Files
+
+| File | Where it goes |
+|---|---|
+| `index.html` | This repository: the live converter |
+| `v3-6.html` (etc.) | This repository: test versions. Any name other than `index.html` publishes to the **TEST** calendars |
+| `Roster Sync.js` | iCloud Drive, in the **Scriptable** folder (not in this repository) |
+| `README.md` | This repository |
+
+## Addresses used
+
+| Company | Location |
+|---|---|
+| CAE | Fleming Way, Crawley, RH10 9DP, England |
+| IFS | London Training Centre, 2-3 Gatwick Road, Crawley RH10 9BG |
 
 ## Version history
 
-- **2.4** (3 Dec 2026): a warning pops up when the "Roster covers" dates are widened beyond the roster's own dates and that would delete calendar events not in the roster file, with a one-tap option to put the dates back; those events are also listed separately in the summary. Duties that run past midnight now publish correctly: if the end time isn't after the start time, the duty ends the next day (shown as "ends next day" in the table).
-- **2.3** (3 Dec 2026): fixes edits in the review table not reaching the calendar. Date and time changes made with iPhone/iPad pickers are now always recorded, and the Publish button is switched off while the converter re-checks after an edit, so it can never send the version from before the edit.
-- **2.2** (3 Dec 2026): Settings moved off the page into a panel that slides in from the ☰ menu button (top right); a yellow dot on the button shows when the feed details still need setting up; messages about the feed include an "Open Settings" button.
-- **2.1** (3 Dec 2026): changes are checked automatically when a roster loads and after any edit (no "Check what will change" button); single "Publish to Calendar" button; backup .ics download removed; Settings moved to the bottom (unnumbered) with reminder alert, feed address, publish key and the student/observer names option; feed address and publish key locked once saved; sections renumbered; "IFS IFS" double prefix avoided.
-- **2.0** (2 Dec 2026): publishes to subscribed calendars per company (CAE, IFS) via a Cloudflare Worker, so re-publishing updates and cancels duties; company recognised from the file's contents; ACRON renamed IFS; "Check what will change" summary; stable event IDs; UK time zone in calendar files; spreadsheet times rounded to the minute; backup .ics download now named properly.
-- **1.0** (11 Jul 2026): PDF and spreadsheet rosters to a downloadable calendar file.
+| Version | Date | Changes |
+|---|---|---|
+| 3.6 | 5 Dec 2026 | CAE location changed to street and postcode, so Calendar recognises it. README added. |
+| 3.5 | 5 Dec 2026 | CAE location tried with the company name (not recognised). |
+| 3.4 | 5 Dec 2026 | CAE notes include Sim Start and Sim End. |
+| 3.3 | 5 Dec 2026 | CAE location tried as "CAE Gatwick" (not recognised). |
+| 3.2 | 5 Dec 2026 | Location is the building's address; simulator moved to the notes. |
+| 3.1 | 5 Dec 2026 | Publishes without a second tap in Scriptable and returns to the converter with the result. |
+| 3.0 | 4 Dec 2026 | Publishing moved from Cloudflare and subscribed calendars to iCloud calendars through Scriptable. Test mode for anything not named `index.html`. Reminder alerts removed. |
+| 2.8 | 3 Dec 2026 | Publish summary tidied: "Changed" renamed "Amended"; "Publish to Calendar anyway" when nothing has changed. |
+| 2.7 | 3 Dec 2026 | Single "Roster File Date Range" calendar picker. |
+| 2.6 | 3 Dec 2026 | Clearer wording on the date-range warning. |
+| 2.0–2.5 | 2 Dec 2026 | Cloudflare Worker with subscribed calendar feeds. |
