@@ -3,7 +3,7 @@
 Turns CAE and IFS simulator rosters (PDF or spreadsheet) into duties in two iCloud calendars:
 **CAE - SIM Instruction** and **IFS - SIM Instruction**.
 
-Current version: **3.6** (5 December 2026)
+Current version: **3.8** (5 December 2026)
 
 ## How it works
 
@@ -14,9 +14,10 @@ Current version: **3.6** (5 December 2026)
 The calendars are normal iCloud calendars, so they appear on every device and can be shared with family (view only).
 
 - Only the dates in the chosen date range are compared. Duties outside it are left alone.
+- Publishing an empty table clears the date range (after a confirmation). Tick **Start afresh** to rewrite every duty, putting back any deleted in Calendar.
 - A duty is only rewritten when the roster changes it, so notes added in Calendar stay put.
 - A duty deleted in Calendar stays deleted unless the roster changes it.
-- Each duty's location is the building's address, so iOS can offer Time to Leave. The simulator and its start and end times go in the notes.
+- Each duty's location is the building's address, so iOS can offer Time to Leave. The simulator, its start and end times, and the students' full names go in the notes.
 - Publishing works on iPhone and iPad only. No Cloudflare or server is involved.
 
 ## Files
@@ -24,7 +25,7 @@ The calendars are normal iCloud calendars, so they appear on every device and ca
 | File | Where it goes |
 |---|---|
 | `index.html` | This repository: the live converter |
-| `v3-6.html` (etc.) | This repository: test versions. Any name other than `index.html` publishes to the **TEST** calendars |
+| `v3-8.html` (etc.) | This repository: test versions. Any name other than `index.html` publishes to the **TEST** calendars |
 | `Roster Sync.js` | iCloud Drive, in the **Scriptable** folder (not in this repository) |
 | `README.md` | This repository |
 
@@ -39,6 +40,8 @@ The calendars are normal iCloud calendars, so they appear on every device and ca
 
 | Version | Date | Changes |
 |---|---|---|
+| 3.8 | 5 Dec 2026 | CAE notes give students' first names, found in the roster's client list. Capitalised surnames tidied. |
+| 3.7 | 5 Dec 2026 | Fixed the result not showing after publishing. Publish with an empty table to clear a date range. "Start afresh" option. |
 | 3.6 | 5 Dec 2026 | CAE location changed to street and postcode, so Calendar recognises it. README added. |
 | 3.5 | 5 Dec 2026 | CAE location tried with the company name (not recognised). |
 | 3.4 | 5 Dec 2026 | CAE notes include Sim Start and Sim End. |
