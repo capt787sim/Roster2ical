@@ -1,9 +1,9 @@
 # Roster to Calendar
 
 Turns CAE and IFS simulator rosters (PDF or spreadsheet) into duties in two shared iCloud calendars:
-**CAE Roster** and **IFS Roster**.
+**CAE Instructor** and **IFS Instructor**.
 
-Current version: **4.3** (5 December 2026)
+Current version: **4.4** (6 December 2026)
 
 ## How it works
 
@@ -23,7 +23,7 @@ Current version: **4.3** (5 December 2026)
 | File | Where it goes |
 |---|---|
 | `index.html` | This repository: the live converter |
-| `v4-3.html` (etc.) | This repository: test versions. Any name other than `index.html` publishes to the **TEST** calendars |
+| `v4-4.html` (etc.) | This repository: test versions. Any name other than `index.html` publishes to the **TEST** calendars |
 | `worker.js` | Cloudflare: the Roster Sync Worker (not in this repository) |
 | `README.md` | This repository |
 
@@ -40,6 +40,7 @@ The Worker needs three secrets (`PUBLISH_KEY`, `ICLOUD_USER`, `ICLOUD_APP_PASSWO
 
 | Version | Date | Changes |
 |---|---|---|
+| 4.4 | 6 Dec 2026 | Calendars renamed CAE Instructor and IFS Instructor. |
 | 4.3 | 6 Dec 2026 | Optional Time to Leave alert. |
 | 4.2 | 6 Dec 2026 | CAE map position written in Apple's format. Published box below the Publish section. https:// added automatically. |
 | 4.1 | 6 Dec 2026 | Calendars renamed CAE Roster and IFS Roster. |
