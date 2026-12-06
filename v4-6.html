@@ -1254,7 +1254,9 @@ function preparedEvents(){
     // The simulator goes at the top of the notes; the location is the building, with its map position.
     const sim = (e.location || '').trim();
     if(sim) description = 'Simulator: ' + sim + (description ? '\n\n' + description : '');
-    return {uid: e.uid, date: e.date, endDate, startTime: e.startTime, endTime: e.endTime,
+    // iCloud won't hold two events with the same ID in one account, so a test copy gives its
+    // duties their own IDs and never clashes with the same duty in the real calendar.
+    return {uid: TEST_MODE ? String(e.uid).replace(/@|$/, '-test$&') : e.uid, date: e.date, endDate, startTime: e.startTime, endTime: e.endTime,
             title: e.title || '', location: co.address || '', geo: co.geo || null, description, alarm, leave: leaveChk.checked};
   });
 }
@@ -1446,7 +1448,10 @@ function renderXeroConn(){
   const box = document.getElementById('xeroConn'); box.innerHTML = '';
   const s = document.createElement('span');
   const btn = (label, fn, cls) => { const b = document.createElement('button'); b.className = cls || 'secondary small'; b.textContent = label; b.addEventListener('click', fn); return b; };
-  if(!invConfig()){ s.className = 'no'; s.textContent = 'Not set up yet: add the address above.'; box.appendChild(s); return; }
+  if(!invConfig()){ s.className = 'no';
+    s.textContent = !LS.get('invUrl', '') ? 'Not set up yet: add the address above.'
+      : 'Not set up yet: this device has no publish key. Enter it under Publish key at the top of Settings (tap Unlock first if needed) and tap Save.';
+    box.appendChild(s); return; }
   if(!xeroStatus){ s.textContent = 'Checking Xero…'; box.appendChild(s); return; }
   if(xeroStatus.connected){
     s.className = 'ok'; s.textContent = '✓ Connected to ' + (xeroStatus.orgName || 'Xero'); box.appendChild(s);
