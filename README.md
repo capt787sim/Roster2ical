@@ -3,7 +3,7 @@
 Turns CAE and IFS simulator rosters (PDF or spreadsheet) into duties in two shared iCloud calendars:
 **CAE Roster** and **IFS Roster**.
 
-Current version: **4.2** (5 December 2026)
+Current version: **4.3** (5 December 2026)
 
 ## How it works
 
@@ -16,14 +16,14 @@ Current version: **4.2** (5 December 2026)
 - A duty is only rewritten when the roster changes it, so notes added in Calendar stay put.
 - A duty deleted in Calendar stays deleted unless the roster changes it.
 - Each duty carries the building's address (and, for CAE, its exact map position), so iOS shows a map and offers Time to Leave. The simulator, its start and end times, and the students' full names go in the notes.
-- A reminder alert (set in Settings) is added to roster duties only.
+- A reminder alert and, optionally, a Time to Leave alert (set in Settings) are added to roster duties only.
 
 ## Files
 
 | File | Where it goes |
 |---|---|
 | `index.html` | This repository: the live converter |
-| `v4-2.html` (etc.) | This repository: test versions. Any name other than `index.html` publishes to the **TEST** calendars |
+| `v4-3.html` (etc.) | This repository: test versions. Any name other than `index.html` publishes to the **TEST** calendars |
 | `worker.js` | Cloudflare: the Roster Sync Worker (not in this repository) |
 | `README.md` | This repository |
 
@@ -40,6 +40,7 @@ The Worker needs three secrets (`PUBLISH_KEY`, `ICLOUD_USER`, `ICLOUD_APP_PASSWO
 
 | Version | Date | Changes |
 |---|---|---|
+| 4.3 | 6 Dec 2026 | Optional Time to Leave alert. |
 | 4.2 | 6 Dec 2026 | CAE map position written in Apple's format. Published box below the Publish section. https:// added automatically. |
 | 4.1 | 6 Dec 2026 | Calendars renamed CAE Roster and IFS Roster. |
 | 4.0 | 6 Dec 2026 | Publishing moved from Scriptable to a Cloudflare Worker writing straight into iCloud calendars owned by a spare Apple account. One tap, preview before publishing, CAE map position, reminder alerts back. |
