@@ -1,9 +1,9 @@
 # Roster to Calendar
 
 Turns CAE and IFS simulator rosters (PDF or spreadsheet) into duties in two shared iCloud calendars:
-**CAE Instructor** and **IFS Instructor**.
+**CAE Instructor** and **IFS Instructor**, and into monthly draft invoices in Xero.
 
-Current version: **4.4** (6 December 2026)
+Current version: **4.6** (6 December 2026)
 
 ## How it works
 
@@ -18,6 +18,17 @@ Current version: **4.4** (6 December 2026)
 - Each duty carries the building's address (and, for CAE, its exact map position), so iOS shows a map and offers Time to Leave. The simulator, its start and end times, and the students' full names go in the notes.
 - A reminder alert and, optionally, a Time to Leave alert (set in Settings) are added to roster duties only.
 
+## Invoicing in Xero
+
+Publishing a roster also saves its duties for invoicing. In section 4, **Invoice in Xero**, you send a finished month's duties to Xero as one invoice: one per company per calendar month, written to the invoice formats and rules: one line per duty with its session, UTC or UK times, simulator and trainees, priced by simulator type, plus separate weekend and unsocial hours uplift lines. A second Cloudflare Worker, the Roster Invoice Worker, writes them into Xero.
+
+- A later roster for the same month adds its duties to that month's draft. Cancelled duties come off; changed duties and rates update their line.
+- Lines you add in Xero are kept, and a line you delete in Xero stays deleted.
+- Xero numbers converter invoices in its own INV sequence, shared with invoices you raise yourself; the converter never deletes an invoice, so no number is skipped.
+- Invoices are never approved or sent automatically. Once a month's invoice is approved or sent it's left alone, and any later duty for that month goes on a new draft.
+- Prices, uplifts, references, account and tax rate are set in Settings and shared by every device. A duty the rules don't recognise gets a line with no price and a warning.
+- CAE invoices are client direct unless changed in section 4; non-client direct ones go on a separate draft.
+
 ## Files
 
 | File | Where it goes |
@@ -25,9 +36,12 @@ Current version: **4.4** (6 December 2026)
 | `index.html` | This repository: the live converter |
 | `v4-4.html` (etc.) | This repository: test versions. Any name other than `index.html` publishes to the **TEST** calendars |
 | `worker.js` | Cloudflare: the Roster Sync Worker (not in this repository) |
+| `invoice-worker.js` | Cloudflare: the Roster Invoice Worker for Xero (not in this repository) |
 | `README.md` | This repository |
 
-The Worker needs three secrets (`PUBLISH_KEY`, `ICLOUD_USER`, `ICLOUD_APP_PASSWORD`) and a KV binding called `STATE`. The Apple password is an app-specific password for the spare account only.
+The Roster Sync Worker needs three secrets (`PUBLISH_KEY`, `ICLOUD_USER`, `ICLOUD_APP_PASSWORD`) and a KV binding called `STATE`. The Apple password is an app-specific password for the spare account only.
+
+The Roster Invoice Worker needs three secrets (`PUBLISH_KEY`, the same as above, plus `XERO_CLIENT_ID` and `XERO_CLIENT_SECRET` from a Xero Web app at developer.xero.com, whose redirect URI is the Worker's address followed by `/xero/callback`) and its own KV binding called `STATE`.
 
 ## Addresses used
 
@@ -40,6 +54,8 @@ The Worker needs three secrets (`PUBLISH_KEY`, `ICLOUD_USER`, `ICLOUD_APP_PASSWO
 
 | Version | Date | Changes |
 |---|---|---|
+| 4.6 | 6 Dec 2026 | Invoices follow the Roster2iCal invoice formats and rules: descriptions, FFS/MCC/FBS prices, weekend and unsocial hours uplifts, references, due date, VAT. |
+| 4.5 | 6 Dec 2026 | Monthly draft invoices in Xero through a new Roster Invoice Worker, with a set rate per kind of duty. |
 | 4.4 | 6 Dec 2026 | Calendars renamed CAE Instructor and IFS Instructor. |
 | 4.3 | 6 Dec 2026 | Optional Time to Leave alert. |
 | 4.2 | 6 Dec 2026 | CAE map position written in Apple's format. Published box below the Publish section. https:// added automatically. |
