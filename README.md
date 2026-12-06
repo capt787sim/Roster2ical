@@ -3,7 +3,7 @@
 Turns CAE and IFS simulator rosters (PDF or spreadsheet) into duties in two shared iCloud calendars:
 **CAE Roster** and **IFS Roster**.
 
-Current version: **4.1** (5 December 2026)
+Current version: **4.2** (5 December 2026)
 
 ## How it works
 
@@ -23,7 +23,7 @@ Current version: **4.1** (5 December 2026)
 | File | Where it goes |
 |---|---|
 | `index.html` | This repository: the live converter |
-| `v4-1.html` (etc.) | This repository: test versions. Any name other than `index.html` publishes to the **TEST** calendars |
+| `v4-2.html` (etc.) | This repository: test versions. Any name other than `index.html` publishes to the **TEST** calendars |
 | `worker.js` | Cloudflare: the Roster Sync Worker (not in this repository) |
 | `README.md` | This repository |
 
@@ -40,6 +40,7 @@ The Worker needs three secrets (`PUBLISH_KEY`, `ICLOUD_USER`, `ICLOUD_APP_PASSWO
 
 | Version | Date | Changes |
 |---|---|---|
+| 4.2 | 6 Dec 2026 | CAE map position written in Apple's format. Published box below the Publish section. https:// added automatically. |
 | 4.1 | 6 Dec 2026 | Calendars renamed CAE Roster and IFS Roster. |
 | 4.0 | 6 Dec 2026 | Publishing moved from Scriptable to a Cloudflare Worker writing straight into iCloud calendars owned by a spare Apple account. One tap, preview before publishing, CAE map position, reminder alerts back. |
 | 3.9 | 5 Dec 2026 | CAE location uses Apple Maps' own wording, including the district (Northgate). |
