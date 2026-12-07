@@ -170,6 +170,7 @@
   .panel.next-step{border-color:var(--accent);animation:stepPulse 2.2s ease-in-out infinite;}
   .panel.next-step > h2{animation:titlePulse 2.2s ease-in-out infinite;}
   @media (prefers-reduced-motion:reduce){ .panel.next-step, .panel.next-step > h2{animation:none;} .panel.next-step > h2{color:var(--accent);} }
+  .rp-dates{font-size:15px;font-weight:600;padding:2px 0 4px;}
   .pubrow{display:flex;flex-wrap:nowrap;gap:10px;margin-top:12px;align-items:stretch;max-width:520px;}
   .pubrow button{flex:1 1 0;min-width:0;white-space:normal;line-height:1.25;padding-left:10px;padding-right:10px;}
   .kinds{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:8px 0;}
@@ -298,12 +299,14 @@
     <h2>3. Publish to Calendar</h2>
     <div id="companyLine"></div>
     <div class="field rp-field">
-      <label for="rangeBox">Roster File Date Range</label>
+      <label>Roster file dates</label>
       <input type="hidden" id="rangeFrom"><input type="hidden" id="rangeTo">
-      <button type="button" class="rp-box" id="rangeBox" aria-haspopup="dialog" aria-expanded="false"><span id="rangeBoxText">Select dates</span><span class="rp-caret" aria-hidden="true">▾</span></button>
-      <div class="rp-pop" id="rangePop" role="dialog" aria-label="Choose date range" hidden></div>
+      <!-- The dates come from the roster file itself; the picker is no longer offered. -->
+      <button type="button" class="rp-box" id="rangeBox" hidden aria-hidden="true" tabindex="-1" style="display:none"><span>Select dates</span></button>
+      <div class="rp-dates" id="rangeBoxText">—</div>
+      <div class="rp-pop" id="rangePop" hidden></div>
     </div>
-    <div class="hint2">Calendar duties within these dates are compared to the roster file for change or deletion. Calendar duties outside of these dates are ignored. Tap the dropdown to change the date range.</div>
+    <div class="hint2">Calendar duties within the roster file's dates are compared to it: changed ones are updated, and ones no longer on it are deleted. Calendar duties outside these dates are left alone.</div>
     <div id="invRates"></div>
     <div id="diffBox" class="diff"></div>
     <div id="genResult"></div>
@@ -401,7 +404,7 @@
 
   <footer>
     Rosters are read on this device. Publishing sends the duties only to your own Cloudflare Workers, which write them into your iCloud calendars and your Xero draft invoices.<br>
-    v4.8 — built 2026-12-07<span id="testTag"></span>
+    v4.9 — built 2026-12-07<span id="testTag"></span>
   </footer>
 </div>
 
@@ -434,6 +437,7 @@ function setStatus(msg, kind){
 
 function startOver(){
   publishedOnce = false;
+  { const old = document.getElementById('resultPanel'); if(old) old.remove(); }   // the last publish's summary belongs to the old roster
   loadedKind = null; company = null; rosterPeriod = null;
   lastXlsxRows = null;
   events = [];
@@ -1245,7 +1249,7 @@ function rpIso(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padSt
 function rpFmt(s){ const d = rpParse(s); return d.getDate() + ' ' + RP_MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
 function refreshRangeBox(){
   const f = document.getElementById('rangeFrom').value, t = document.getElementById('rangeTo').value;
-  document.getElementById('rangeBoxText').textContent = (f && t) ? rpFmt(f) + ' – ' + rpFmt(t) : 'Select dates';
+  document.getElementById('rangeBoxText').textContent = (f && t) ? rpFmt(f) + ' – ' + rpFmt(t) : '—';
 }
 function renderRangePop(){
   const pop = document.getElementById('rangePop');
@@ -1406,7 +1410,7 @@ async function runCheck(){
   }
   if(plan.matched && !plan.keptDeleted.length){ const n = document.createElement('div'); n.className = 'hint2'; n.textContent = 'Your calendar matches this roster.'; diffBox.appendChild(n); }
   const fl = document.createElement('label'); fl.style.cssText = 'display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:12px 0;';
-  fl.innerHTML = '<input type="checkbox" id="forceAll" style="margin-top:2px"> <span>Start afresh: rewrite every duty in the date range, putting back any you deleted in Calendar and replacing any edits</span>';
+  fl.innerHTML = '<input type="checkbox" id="forceAll" style="margin-top:2px"> <span>Start afresh: rewrite every duty in the roster file dates, putting back any you deleted in Calendar and replacing any edits</span>';
   diffBox.appendChild(fl);
   const fa = document.getElementById('forceAll'); fa.checked = forceChecked; fa.addEventListener('change', () => scheduleCheck(0));
   const btn = document.createElement('button');
@@ -1500,7 +1504,7 @@ function showResult(r, deleting){
   else line(r.matched ? 'Your ' + cal + ' calendar already matched this roster.' : 'Your ' + cal + ' calendar now matches this roster.', 'new');
   listInto(diff, 'New', 'new', r.added);
   listInto(diff, 'Amended', 'chg', r.amended);
-  listInto(diff, 'Cancelled', 'del', r.cancelled.concat(r.outside));
+  listInto(diff, deleting ? 'Deleted' : 'Cancelled', 'del', r.cancelled.concat(r.outside));
   listInto(diff, 'Deleted by you in Calendar — left alone', '', r.keptDeleted);
   if(r.tally){
     const t = document.createElement('div'); t.className = r.tally.error ? 'status err' : 'hint2'; t.style.marginTop = '8px';
@@ -1947,7 +1951,15 @@ async function prepareUnlock(){
     const r = await invRequest('/api/auth/begin', {});
     if(!r.setup){ savePass(r.pass); document.body.classList.remove('locked'); afterUnlock(); return; }   // no passkey added yet
     lockChallenge = {...r, at: Date.now()}; lockNote('');
-  }catch(err){ lockNote(err.message); }
+  }catch(err){
+    if(err.status === 404){
+      // The invoice service is an older version without the passkey lock: open the page, and say what to update.
+      document.body.classList.remove('locked');
+      setTimeout(() => alert('The passkey lock needs the new invoice-worker.js in your roster-invoice Worker in Cloudflare. Until then the converter stays unlocked.'), 50);
+      return;
+    }
+    lockNote(err.message + ' Tap Unlock to try again.');
+  }
 }
 function lockNow(){
   try{ sessionStorage.removeItem('r2i.pass'); }catch(e){}
@@ -2022,6 +2034,7 @@ if(!getPass()){ document.body.classList.add('locked'); prepareUnlock(); } else l
 // =======================================================================
 function resetForNewFile(){
   publishedOnce = false;
+  { const old = document.getElementById('resultPanel'); if(old) old.remove(); }   // the last publish's summary belongs to the old roster
   events = []; company = null; rosterPeriod = null; rosterRange = null; rangeWidened = false; clearTimeout(checkTimer); clearDiff();
   lastXlsxRows = null;
   document.getElementById('genResult').innerHTML = '';
