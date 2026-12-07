@@ -158,6 +158,11 @@
   .tabs{display:flex;gap:4px;min-width:0;}
   .tab{background:none;border:1px solid transparent;border-radius:10px;padding:9px 11px;font:inherit;font-size:12px;letter-spacing:.08em;white-space:nowrap;text-transform:uppercase;font-weight:700;color:var(--muted);cursor:pointer;}
   .tab:hover{color:var(--text);}
+  .kinds{border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin:8px 0;}
+  .kinds-head{font-size:13px;margin-bottom:6px;color:var(--muted);} .kinds-head b{color:var(--text);}
+  .kind-row{display:flex;justify-content:space-between;align-items:center;gap:6px 14px;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--border);font-size:13px;}
+  .kind-name{min-width:0;flex:1 1 180px;}
+  .kind-opts{display:flex;gap:14px;flex-wrap:wrap;} .kind-opts label{display:flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap;}
   @media (max-width:420px){ .tab{font-size:10.5px;letter-spacing:.04em;padding:8px 7px;} }
   .tab[aria-selected="true"]{color:var(--accent);border-color:var(--border);background:var(--panel);}
   body:not(.tab-inv) #tabInv, body.tab-inv #tabCal{display:none;}
@@ -1622,31 +1627,15 @@ function rosterInvoiceEvents(from, to){
 }
 var caeKind = 'direct';
 // CAE: client direct (the default) or non-client direct, chosen for each roster before publishing.
-function renderRates(force){
-  if(!force && invRates.dataset.company === (company || '') && invRates.childElementCount) return;
-  invRates.innerHTML = ''; invRates.dataset.company = company || '';
-  if(company !== 'CAE' || !xeroStatus) return;
-  const r = xeroStatus.settings.refs;
-  const w = document.createElement('div'); w.className = 'outside-warn';
-  w.innerHTML = '<div style="font-size:13px;margin-bottom:8px;"><b>⚠ CAE invoice type for this roster.</b> Choose before publishing; its duties are saved for invoicing as this type.</div>';
-  const box = document.createElement('div'); box.setAttribute('role', 'radiogroup'); box.setAttribute('aria-label', 'CAE invoice type');
-  box.style.display = 'flex'; box.style.gap = '18px'; box.style.flexWrap = 'wrap';
-  [['direct', 'Client direct', r.CAEDirect], ['nondirect', 'Non-client direct', r.CAENonDirect]].forEach(([v, t, ref]) => {
-    const l = document.createElement('label'); l.style.display = 'flex'; l.style.gap = '8px'; l.style.alignItems = 'center'; l.style.fontSize = '14px'; l.style.cursor = 'pointer';
-    const i = document.createElement('input'); i.type = 'radio'; i.name = 'caeKind'; i.value = v; i.checked = caeKind === v;
-    i.addEventListener('change', () => { if(i.checked) caeKind = v; });
-    const sp = document.createElement('span'); sp.textContent = t; sp.title = 'Reference ' + ref;
-    l.append(i, sp); box.appendChild(l);
-  });
-  w.appendChild(box); invRates.appendChild(w);
-}
+// CAE invoice type is now chosen per duty on the Invoice tab.
+function renderRates(){ if(typeof invRates !== 'undefined' && invRates) invRates.innerHTML = ''; }
 // Called after a roster is published to the calendar: tally its duties for invoicing.
 async function tallyRoster(req){
   if(!invConfig() || !company) return null;
   if(!xeroStatus) await loadXeroStatus();
   if(!xeroStatus) return {error: "Not saved for invoicing: couldn't reach your invoice service."};
   try{
-    return await invRequest('/api/tally', {company, test: TEST_MODE, kind: company === 'CAE' ? caeKind : undefined,
+    return await invRequest('/api/tally', {company, test: TEST_MODE,
                                            from: req.from, to: req.to, events: rosterInvoiceEvents(req.from, req.to)});
   }catch(err){ return {error: 'Not saved for invoicing: ' + err.message}; }
 }
@@ -1737,6 +1726,31 @@ async function checkMonth(){
   invPendingMonth = {req, results};
   btn.addEventListener('click', () => sendMonth(btn));
 }
+// CAE: each duty marked client direct or non-client direct; the two kinds go on separate invoices.
+function renderKinds(box, res){
+  if(!res.duties || !res.duties.length) return;
+  const w = document.createElement('div'); w.className = 'kinds';
+  const t = document.createElement('div'); t.className = 'kinds-head';
+  t.innerHTML = '<b>Invoice type for each duty.</b> Client direct unless you change it; non-client direct duties go on their own invoice.';
+  w.appendChild(t);
+  res.duties.forEach(d => {
+    const row = document.createElement('div'); row.className = 'kind-row';
+    const name = document.createElement('div'); name.className = 'kind-name'; name.textContent = d.label;
+    const opts = document.createElement('div'); opts.className = 'kind-opts'; opts.setAttribute('role', 'radiogroup'); opts.setAttribute('aria-label', 'Invoice type for ' + d.label);
+    [['direct', 'Client direct'], ['nondirect', 'Non-client direct']].forEach(([v, label]) => {
+      const l = document.createElement('label');
+      const i = document.createElement('input'); i.type = 'radio'; i.name = 'kind-' + d.uid; i.value = v; i.checked = d.kind === v;
+      i.addEventListener('change', async () => {
+        if(!i.checked) return;
+        try{ await invRequest('/api/kind', {month: res.month, uid: d.uid, kind: v, test: TEST_MODE}); checkMonth(); }
+        catch(err){ invResult.innerHTML = ''; invResult.appendChild(invError(err)); }
+      });
+      l.append(i, document.createTextNode(' ' + label)); opts.appendChild(l);
+    });
+    row.append(name, opts); w.appendChild(row);
+  });
+  box.appendChild(w);
+}
 function renderMonth(box, res, done){
   if(!done){
     const h = document.createElement('div'); h.className = 'hint2'; h.style.margin = '8px 0 6px';
@@ -1744,6 +1758,7 @@ function renderMonth(box, res, done){
     box.appendChild(h);
     if(res.notYetFlown && res.notYetFlown.length){ const w = document.createElement('div'); w.className = 'outside-warn';
       listInto(w, 'Included, but not flown yet', 'chg', res.notYetFlown); box.appendChild(w); }
+    renderKinds(box, res);
   }
   res.parts.forEach(p => renderPlan(box, p, done));
 }
@@ -1790,7 +1805,7 @@ function renderPlan(box, plan, done){
     const sec = document.createElement('div'); sec.className = 'inv-month';
     const h = document.createElement('h3'); h.className = 'mh';
     const num = m.invoice && m.invoice.number ? m.invoice.number : '';
-    h.textContent = m.label + ' — ' + (m.invoice ? (done && m.created ? 'new invoice ' + num : 'invoice ' + num) : (m.willCreate ? 'new invoice ' + (m.newNumber || '(Xero gives it the next INV number)') : 'no invoice'));
+    h.textContent = m.label + (plan.kind ? (plan.kind === 'nondirect' ? ' (non-client direct)' : ' (client direct)') : '') + ' — ' + (m.invoice ? (done && m.created ? 'new invoice ' + num : 'invoice ' + num) : (m.willCreate ? 'new invoice ' + (m.newNumber || '(Xero gives it the next INV number)') : 'no invoice'));
     sec.appendChild(h);
     if(m.note){ const n = document.createElement('div'); n.className = 'hint2'; n.style.margin = '2px 0 4px'; n.textContent = m.note; sec.appendChild(n); }
     if(m.emptied){ const w = document.createElement('div'); w.className = 'outside-warn'; w.style.fontSize = '13px';

@@ -54,7 +54,7 @@ The Roster Invoice Worker needs three secrets (`PUBLISH_KEY`, the same as above,
 
 | Version | Date | Changes |
 |---|---|---|
-| 4.7 | 7 Dec 2026 | Calendar and Invoice tabs with their own settings; whole months invoiced, flown or not; month list shows only months waiting; all months sent at once; CAE invoice type as radio buttons. |
+| 4.7 | 7 Dec 2026 | Calendar and Invoice tabs with their own settings; whole months invoiced, flown or not; month list shows only months waiting; all months sent at once; CAE invoice type chosen per duty on the Invoice tab; Roster Sync Worker finds recreated calendars. |
 | 4.6 | 6 Dec 2026 | Invoices follow the Roster2iCal invoice formats and rules: descriptions, FFS/MCC/FBS prices, weekend and unsocial hours uplifts, references, due date, VAT. |
 | 4.5 | 6 Dec 2026 | Monthly draft invoices in Xero through a new Roster Invoice Worker, with a set rate per kind of duty. |
 | 4.4 | 6 Dec 2026 | Calendars renamed CAE Instructor and IFS Instructor. |
