@@ -1,0 +1,486 @@
+roster2ical-v4.8 (7 Dec 2026)
+
+Changes from v4.7:
+- PASSKEY LOCK: the converter now opens only with a passkey (Face ID or
+  Touch ID, saved in Apple Passwords, so it works on all your Apple devices
+  signed in to your Apple ID). Unlocking lasts 12 hours in that browser tab;
+  closing the tab or tapping Lock now locks it again.
+- The lock is enforced by BOTH Workers, not just the page: without a valid
+  pass from unlocking, they refuse every request, even with the publish key.
+- Settings (either tab) has a new "Passkey lock" part: your passkeys, Add a
+  passkey, Remove, and Lock now. Until you add the first passkey the
+  converter stays unlocked, so add one straight after installing.
+- Uplift lines on invoices now read: "Weekend Uplift" (or "Unsocial Hours
+  Uplift"), then the Session and Date/Time lines only (no Sim or Trainees).
+  Duties already saved for invoicing keep the old wording until their
+  roster is published again; after that, sending the month updates any
+  draft.
+- The Calendar tab highlights the step to do next with a gentle pulse:
+  "1. Load roster file" when the page opens, then "2. Review events" and
+  "3. Publish to Calendar" together once a file is loaded, until you
+  publish. (No pulsing if your device is set to reduce motion: the step is
+  just highlighted.)
+- New "Delete loaded events from Calendar" button next to Publish. After asking you to
+  confirm, it removes every duty the converter put in that company's
+  calendar within the date range shown, and takes them off the duties saved
+  for invoicing too (send the month again to update a draft invoice). The
+  roster stays loaded, so you can publish it again. Duties you added to the
+  calendar yourself are never touched.
+- Windows PC: add a passkey there too (Windows Hello), after unlocking it
+  once with your iPhone (Chrome/Edge offer "use a phone" and show a QR code).
+
+INSTALL IN THIS ORDER (otherwise the calendar side stops until all are in):
+1. invoice-worker.js -> roster-invoice Worker (Edit code, replace, Deploy).
+2. v4-8.html -> GitHub as index.html (and as v4-8.html for a test copy).
+3. worker.js -> roster-sync Worker (Edit code, replace, Deploy).
+4. Open the converter, ☰ Settings, Passkey lock, Add a passkey.
+
+IF YOU EVER LOSE ALL YOUR PASSKEYS: in Cloudflare, Storage & Databases, KV,
+open the roster-invoice namespace and delete the entry called "passkeys".
+The converter is then unlocked again until you add a new one.
+
+------------------------------------------------------------
+roster2ical-v4.7 (7 Dec 2026)
+
+Changes from v4.6:
+- TWO TABS at the top: "Roster → Calendar" (sections 1–3: load, review,
+  publish) and "Roster → Invoice" (sending to Xero). Each tab's ☰ opens its
+  own settings: Calendar settings (Roster sync address, publish key,
+  alerts) or Invoice settings (Xero connection, contacts, references,
+  prices). The page remembers which tab you were on.
+- WHOLE MONTHS: every saved duty in a month goes on that month's invoice,
+  trained or not. Duties not trained yet are listed as "Included, but not trained
+  yet", with their price and any uplifts they'll earn. Publish a changed
+  roster and send again: while the invoice is a draft, new duties are added
+  and cancelled ones removed. Once it's approved or sent, extra duties go on
+  a second invoice.
+- MONTH LIST: shows only months with duties waiting to be sent (including
+  future months, such as January), with counts, e.g. "January 2027 · 4
+  duties to invoice (4 not trained yet)", or "1 cancelled" when a later roster
+  has cancelled a duty that's on the draft.
+- MORE THAN ONE MONTH: when several months are waiting, the list starts
+  with "All N months (one invoice each)", which sends each month as its own
+  invoice, oldest first.
+- After you publish a roster, the Invoice tab switches to that roster's
+  company.
+- CAE invoice type is chosen PER DUTY on the Invoice tab: each CAE duty in
+  the month has two radio buttons, Client direct (the default) and
+  Non-client direct. Client direct and non-client direct duties go on
+  separate invoices, with their own references. A duty keeps its marking
+  when a later roster is published. (Section 3 no longer has the choice.)
+- ROSTER SYNC WORKER (worker.js): if a calendar has been deleted and made
+  again, the Worker now looks its new address up by itself instead of
+  failing with "error when reading the calendar (404)". Paste it into the
+  roster-sync Worker (not roster-invoice) and Deploy.
+- Files: v4-7.html (upload to GitHub as index.html, and as v4-7.html if you
+  keep a test copy), invoice-worker.js (paste over the roster-invoice
+  Worker's code and Deploy), worker.js (paste over the roster-sync
+  Worker's code and Deploy), README.md, this file.
+
+------------------------------------------------------------
+roster2ical-v4.6 (6 Dec 2026)
+
+Changes from v4.5: invoices now follow "Roster2iCal Invoice Formats and Rules".
+- Every invoice: dated the last day of the month the duties are in, due 30
+  days later, amounts tax exclusive, each line Qty 1, account 200 (Sales),
+  tax rate 20% (VAT on Income, Xero code OUTPUT2). Xero numbers the invoice.
+  If a roster's duties fall in more than one month, a warning says so and
+  each month gets its own invoice.
+- IFS: contact "Acron Aviation", reference "PO 4500052776" (change it in
+  Settings). Each line reads:
+      Session: <Task, column F>
+      Date/Time: 04 Dec 26 1010 - 1410z   (sim times, converted from UK time to UTC)
+      Sim: <Resource, column I>
+      Trainees: <all Attendees, column H, separated by commas>
+  The Task line is the whole of column F, every word. Price from the Task
+  (column F, or the Task Code in column K if F has neither): FFS = £500,
+  FBS or MCC = £400.
+  Weekend Uplift £50: a sim session starting at or after 06:00 Saturday and
+  ending by 23:00 Sunday (UK time). Unsocial Hours Uplift £50: the DUTY
+  (report time 1.5 h before sim start, to off duty 1 h after sim end, as set
+  in 1b) starts before 06:00 or finishes after 23:30 UK time.
+- CAE: contact "CAE Training & Services UK Ltd". Reference 9015 5223000
+  (client direct, the default) or 9015 5223005 (non-client direct): a warning
+  in section 4 asks you to check it each time a CAE roster is loaded, with a
+  box to change it. Client direct and non-client direct go on separate
+  drafts. Each line reads:
+      Session: S3 (A320-TR-S3)
+      Date/Time: 10 Jan 27 1045 - 1445   (sim times, UK time)
+      Sim: A320#07 FFS
+      Trainees: <as in the calendar>
+  Price from Resources: contains FFS = £450, contains MCC = £400.
+  Weekend Uplift £50: the sim session starts or finishes on a Saturday or
+  Sunday, or on an England bank holiday (from GOV.UK, fetched by the invoice
+  service). Unsocial Hours Uplift £50: the DUTY (the roster's Time column,
+  UK time) starts before 05:59 or finishes after 23:59. Sessions named as standardisation, seat support or
+  observation get no uplift (the roster doesn't mark these yet).
+- Uplifts are separate invoice lines: "Weekend Uplift" or "Unsocial Hours
+  Uplift" on the first line, then the session's whole description below it.
+- Times are written 1045 - 1445 (no colon), with a plain hyphen.
+- HOW INVOICING WORKS (section 4):
+    * Every time you publish a roster to the calendar, its duties are also
+      saved for invoicing (the "tally"). Nothing goes to Xero then. The tally
+      is keyed by each duty's ID, so loading or publishing the same roster
+      again never counts a duty twice; within a roster's dates, changed
+      duties are updated and ones no longer on it are dropped.
+    * When a month's training is done, choose the company and month in
+      section 4. It shows every tallied duty from the 1st up to today (or the
+      whole month, for a past month), the uplifts, the total and the invoice
+      number it will get, plus any duties still to come that month.
+    * Send to Xero asks whether there are more duties still to train that
+      month (or warns you if there are), then sends them as one invoice.
+    * A duty that turns up after the invoice is approved or sent goes on a
+      second invoice with the next number when you send the month again.
+    * CAE rosters: choose client direct or non-client direct in section 4
+      before publishing; the duties are tallied with that choice and the two
+      kinds go on separate invoices.
+    * The tally starts with rosters published from this version on, so
+      publish your current rosters once after installing it.
+- INVOICE NUMBERS: Xero numbers every invoice the converter makes with its
+  own next INV number, so converter invoices and the ones you raise yourself
+  share one unbroken sequence. To keep it unbroken:
+    * while a month's invoice is still a draft, later duties are added to
+      it and it keeps its number; once approved or sent it's never changed,
+      and later duties go on a new invoice with Xero's next number;
+    * an invoice is never deleted by the converter. If all its duties are
+      cancelled it keeps one £0 line saying so (void it in Xero if needed;
+      a voided invoice keeps its number);
+    * if you delete one of these drafts in Xero, it's made again with the
+      same number the next time you send that month.
+- Any duty that isn't FFS, MCC or APS MCC (e.g. a classroom session, or one
+  added by hand) still gets a line with what's known but no item and NO
+  price. A warning says it's not a known duty: in Xero, pick the correct duty
+  from the Item dropdown, then fill in the details again.
+- The Item column is left empty on every line (Xero accepts that). Picking an
+  Item in Xero replaces the line's description and price.
+- The prices, uplift amounts, references, account code and tax rate code can
+  all be changed in Settings, Xero invoicing (shared by every device).
+- The rate box for each duty (v4.5) is gone: prices come from the rules.
+- New spreadsheet setting (1b): Task code column, default 11 (column K).
+- Files: v4-6.html (upload to GitHub), invoice-worker.js (paste over the
+  roster-invoice Worker's code and Deploy), README.md, this file.
+- If you already tried v4.5 with Xero, delete any test drafts it made.
+- FIX: a TEST copy now gives its calendar duties their own IDs. iCloud
+  refuses a second event with the same ID in one account (error 412), so a
+  duty already in your real calendar couldn't be added to the TEST one.
+
+------------------------------------------------------------
+roster2ical-v4.5 (6 Dec 2026)
+
+Changes from v4.4:
+- New section 4, "Invoice in Xero". The duties in the date range go onto a
+  DRAFT invoice in Xero: one per company per calendar month, one line per duty
+  ("Wed 2 Dec 2026 – CAE-A320TR") at that duty's set rate.
+- A later roster for the same month adds its duties to that month's draft.
+  A duty cancelled in the roster comes off the draft; a changed duty or rate
+  updates its line. Lines you add yourself in Xero (e.g. expenses) are kept,
+  and a line you delete in Xero stays deleted.
+- Once you approve or send a month's invoice, it is never changed. Any later
+  duty for that month goes on a new draft, and a cancelled duty that was
+  already invoiced is flagged (you may need a credit note).
+- (Replaced in v4.6: per-duty rate boxes.)
+- Settings has a new "Xero invoicing" part: the invoice service address,
+  Connect to Xero, the Xero contact for each company and the sales account code.
+- The calendar publishing is unchanged: the Roster Sync Worker is not touched.
+- TEST versions (any name other than index.html) keep their own record of
+  drafts and mark them "(TEST)" in the Reference, so delete any test drafts in
+  Xero before going live.
+- New file: invoice-worker.js, a SECOND Cloudflare Worker (setup below).
+- Files in this zip: v4-5.html (upload to GitHub), README.md (upload to
+  GitHub), invoice-worker.js (paste into a new Cloudflare Worker), this notes
+  file.
+- Footer version updated to v4.5.
+
+ONE-TIME SETUP FOR XERO INVOICING
+
+A. Create the Cloudflare Worker (do this first, to get its address)
+1. Cloudflare dashboard, Workers & Pages, Create, Create Worker. Name it
+   roster-invoice and deploy. Note its address, e.g.
+   https://roster-invoice.yourname.workers.dev
+2. Edit code: replace everything with invoice-worker.js, then Deploy.
+3. Storage & Databases, KV, Create a namespace called roster-invoice.
+4. Back in the roster-invoice Worker: Settings, Bindings, Add, KV namespace.
+   Variable name STATE, namespace roster-invoice.
+
+B. Create a Xero app
+1. Go to developer.xero.com, sign in with your Xero login, My Apps, New app.
+2. App name: Roster Invoices. Integration type: Web app.
+   Company or application URL: your converter's GitHub address.
+   Redirect URI: your Worker address with /xero/callback on the end, e.g.
+   https://roster-invoice.yourname.workers.dev/xero/callback
+3. Create the app, then Configuration, Generate a secret. Copy the Client id
+   and the Client secret (the secret is only shown once).
+
+C. Add the secrets to the Worker
+   roster-invoice Worker, Settings, Variables and Secrets, Add (type Secret):
+     PUBLISH_KEY         exactly the same as the Roster Sync Worker's
+     XERO_CLIENT_ID      the Client id from step B3
+     XERO_CLIENT_SECRET  the Client secret from step B3
+
+D. In the converter (open v4-6.html)
+1. Settings (☰), Xero invoicing: enter the invoice service address and tap
+   Save on this device (on each device).
+2. Tap Connect to Xero, sign in and choose your organisation. (To try it out
+   safely first, choose Xero's Demo Company, then Reconnect to your real
+   organisation afterwards.) You come back to the converter.
+3. Type the Xero contact name for CAE and for IFS exactly as it is in Xero,
+   and check the references, prices, account code and tax rate code.
+   Tap Save Xero details.
+4. Publish your current rosters to the calendar as usual: their duties are
+   saved for invoicing. When a month's training is done, choose the company
+   and month in section 4, check the list and tap Send to Xero.
+
+Notes
+- Prices are before VAT; each line is set to 20% (VAT on Income).
+- Xero disconnects an app that isn't used for 60 days. If that happens the
+  converter says so: tap Connect to Xero again.
+- Connecting to Xero leaves the page and comes back, so load your roster
+  again afterwards if you had one open.
+
+------------------------------------------------------------
+roster2ical-v4.4 (6 Dec 2026)
+
+Changes from v4.3:
+- Calendar names changed to "CAE Instructor" and "IFS Instructor" ("CAE
+  Instructor TEST" and "IFS Instructor TEST" when opened as a test version).
+  The calendars in the spare Apple account must have exactly these names.
+- Worker unchanged from v4.3: nothing to change in Cloudflare.
+- Files in this zip: v4-4.html (upload to GitHub), README.md (upload to
+  GitHub), this notes file.
+- Footer version updated to v4.4.
+
+------------------------------------------------------------
+roster2ical-v4.3 (6 Dec 2026)
+
+Changes from v4.2:
+- New "Time to Leave alert" option in Settings (on by default). Duties are
+  marked so Calendar works out the travel time from the map position and
+  alerts you when it's time to go. This is alongside the fixed reminder alert.
+  Untested on a real device: check a CAE duty shows "Time to Leave" under Alert.
+- Every duty shows as Amended ("Time to Leave") once, the first time you publish.
+- Replace the Worker code in Cloudflare with the new worker.js.
+- Files in this zip: v4-3.html (upload to GitHub), worker.js (paste into
+  Cloudflare, changed), README.md (upload to GitHub), this notes file.
+- Footer version updated to v4.3.
+
+------------------------------------------------------------
+roster2ical-v4.2 (6 Dec 2026)
+
+Changes from v4.1:
+- Worker: the CAE map position is now written the way Apple's own calendar
+  files are (its title matches the location text exactly), so Calendar should
+  show the map and offer Time to Leave. Every CAE duty shows as Amended
+  ("map position") once, the first time you publish.
+- The "Published" box now appears just below the Publish section, instead of
+  jumping to the top of the page.
+- The converter adds "https://" to the roster sync address if it's missing.
+- Replace the Worker code in Cloudflare with the new worker.js.
+- Footer version updated to v4.2.
+
+------------------------------------------------------------
+roster2ical-v4.1 (6 Dec 2026)
+
+Changes from v4.0:
+- Calendar names changed to "CAE Roster" and "IFS Roster" ("CAE Roster TEST"
+  and "IFS Roster TEST" while testing). Create the calendars in the spare
+  Apple account with exactly these names.
+- Footer version updated to v4.1. Worker unchanged from v4.0.
+
+------------------------------------------------------------
+roster2ical-v4.0 (6 Dec 2026)
+
+Changes from v3.9: Scriptable is no longer used. Publishing goes through a new
+Cloudflare Worker that writes the duties straight into two normal iCloud
+calendars owned by a spare Apple account and shared with you.
+
+- One tap: "Publish to Calendar" in the converter does everything. No pop-up,
+  no switching apps, and it works from a computer as well as iPhone and iPad.
+- The New / Amended / Cancelled preview is back BEFORE you publish, as in 2.8,
+  including the warning for duties outside the roster file date range.
+- CAE duties carry the exact map position of the building, so Calendar shows
+  the map and can offer Time to Leave.
+- Reminder alerts are back (Settings, ☰): set on roster duties only; your other
+  events are not affected. Default 2 hours before report time.
+- Unchanged from 3.9: full student names, Sim Start/End, simulator in the
+  notes, publishing an empty table, Start afresh, TEST mode for any file not
+  named index.html, notes you add in Calendar kept until the roster changes.
+- New files: worker.js (paste into a NEW Cloudflare Worker; the old one keeps
+  serving 2.8 until you go live). Roster Sync.js and Scriptable are not needed.
+- Footer version updated to v4.0.
+
+See the setup guide for the one-time setup (spare Apple account, app-specific
+password, Cloudflare Worker).
+roster2ical-v3.9 (5 Dec 2026)
+
+Changes from v3.8:
+- CAE location changed to "Diamond Point Fleming Way, Northgate Crawley
+  RH10 9DP", the wording Apple Maps suggested in the Calendar app (it adds the
+  district, Northgate).
+- Every CAE duty shows as Amended the first time you publish.
+- Roster Sync script unchanged from v3.7.
+- Footer version updated to v3.9.
+
+------------------------------------------------------------
+roster2ical-v3.8 (5 Dec 2026)
+
+Changes from v3.7:
+- CAE notes now give each student's first name and surname (e.g. "Student 1:
+  Samuel Cummings"). The first name is found in the client list at the bottom
+  of the roster: from "Surname, First" in the client name, from the company
+  name column, or from the email address (john.smith@...). If none has it,
+  the surname is used on its own, as before.
+- Surnames written in capitals (LLOYD) are shown as Lloyd.
+- Every CAE duty shows as Amended the first time you publish, because the notes
+  have changed.
+- Roster Sync script unchanged from v3.7.
+- Footer version updated to v3.8.
+
+------------------------------------------------------------
+roster2ical-v3.7 (5 Dec 2026)
+
+Changes from v3.6:
+- Fixed: the "Published" box didn't appear after coming back from Scriptable,
+  because Safari returns to the same page without reloading it. It now shows
+  at the top of the page, which scrolls up to it.
+- You can publish with an empty table: it deletes every duty in the date range.
+  Roster Sync lists them and asks before deleting.
+- New "Start afresh" tick box: rewrites every duty in the date range, putting
+  back any you deleted in Calendar and replacing any edits.
+- Roster Sync updated (version 3.7): replace it in iCloud Drive, Scriptable.
+- Footer version updated to v3.7.
+
+------------------------------------------------------------
+roster2ical-v3.6 (5 Dec 2026)
+
+Changes from v3.5:
+- CAE location changed to "Fleming Way, Crawley, RH10 9DP, England": street and
+  postcode only. The Calendar app didn't recognise the versions with the
+  building or company name in front.
+- README.md added for GitHub.
+- Footer version updated to v3.6. Roster Sync script unchanged from v3.2.
+
+------------------------------------------------------------
+roster2ical-v3.5 (5 Dec 2026)
+
+Changes from v3.4:
+- CAE location changed to "CAE Training and Services, Fleming Way, Crawley
+  RH10 9DP" (the name Google Maps uses), as "CAE Gatwick" wasn't recognised
+  by the Calendar app.
+- Footer version updated to v3.5. Roster Sync script unchanged from v3.2.
+
+------------------------------------------------------------
+roster2ical-v3.4 (5 Dec 2026)
+
+Changes from v3.3:
+- CAE notes now include "Sim Start" and "Sim End" (the times in brackets after
+  the simulator in the roster), as IFS notes already did.
+- Footer version updated to v3.4. Roster Sync script unchanged from v3.2.
+
+------------------------------------------------------------
+roster2ical-v3.3 (5 Dec 2026)
+
+Changes from v3.2:
+- CAE location changed to "CAE Gatwick", which Maps recognises, so CAE duties
+  get a map and Time to Leave. (The full street address didn't.)
+- Footer version updated to v3.3. Roster Sync script unchanged from v3.2.
+
+------------------------------------------------------------
+roster2ical-v3.2 (5 Dec 2026)
+
+Changes from v3.1:
+- The calendar's location field is now the building's street address, so iOS
+  can offer Time to Leave alerts:
+    CAE: Diamond Point, Fleming Way, Crawley RH10 9DP
+    IFS: London Training Centre, 2-3 Gatwick Road, Crawley RH10 9BG
+- The simulator (e.g. "Sim 1") now goes at the top of the notes, as
+  "Simulator: Sim 1". The review table still shows it in the Simulator column.
+- The first publish after updating shows every duty as Amended, once, because
+  the location and notes have changed.
+- Roster Sync: shorter change list (no address on every line). Replace the
+  script in iCloud Drive with the new one.
+- Footer version updated to v3.2.
+
+------------------------------------------------------------
+roster2ical-v3.1 (5 Dec 2026)
+
+Changes from v3.0:
+- Roster Sync no longer asks you to tap Publish in Scriptable. It publishes
+  straight away and jumps back to the converter, which shows what was New,
+  Amended and Cancelled (and anything you deleted that was left alone).
+- It only stops to ask if publishing would delete duties outside the roster
+  file's own dates (when you've widened the date range).
+- Safari still asks "Open in Scriptable?" each time: iOS requires that and a
+  web page can't turn it off.
+- Footer version updated to v3.1.
+
+------------------------------------------------------------
+roster2ical-v3.0 (4 Dec 2026)
+
+Changes from v2.8: publishing no longer uses Cloudflare or subscribed calendars.
+Duties go straight into two normal iCloud calendars through a script in the
+Scriptable app, so they sync to every device, can be shared with family, and
+can be edited in the Calendar app.
+
+Converter (roster2ical-v3.6.html):
+- "Publish to Calendar" now opens the Roster Sync script in Scriptable with the
+  duties. Works on iPhone and iPad only.
+- The New / Amended / Cancelled summary, the "Outside the roster file date range"
+  warning and "Publish to Calendar anyway" now appear in Scriptable, before
+  anything changes. The page still warns when the date range is wider than the
+  roster file's.
+- Settings: feed address, publish key and the reminder wheel removed (Scriptable
+  can't set alerts on events). Student/observer names option kept.
+- Footer version updated to v3.1.
+
+Roster Sync script (Roster Sync.js):
+- Compares the roster with the calendar and adds, amends or deletes duties.
+- A duty is only rewritten when the roster changes it, so notes or edits you
+  make in Calendar stay until the roster changes that duty.
+- A duty you delete in Calendar stays deleted unless the roster changes it.
+- Remembers what it published in iCloud Drive (Scriptable folder, "Roster Sync"),
+  so iPhone and iPad share the same record.
+
+------------------------------------------------------------
+TESTING ALONGSIDE v2.8 (nothing about v2.8 changes)
+
+Opened as v3-9.html, the converter publishes to two separate TEST calendars,
+and the footer says TEST MODE. Your subscriptions, Cloudflare and index.html
+are not touched.
+
+1. Install Scriptable (free) from the App Store on your iPad (and iPhone).
+2. Put "Roster Sync.js" in iCloud Drive, in the Scriptable folder (Files app,
+   iCloud Drive, Scriptable). It shows up as "Roster Sync" in Scriptable.
+   The name must stay exactly "Roster Sync".
+3. In the Calendar app, tap Calendars, Add Calendar, and under iCloud create:
+     CAE - SIM Instruction TEST
+     IFS - SIM Instruction TEST
+4. Upload v3-9.html to GitHub, next to your other
+   versions. Leave index.html alone.
+5. On the iPad, open the converter's address with /v3-9.html on the end in
+   Safari. Load a roster and tap Publish to Calendar. The first time,
+   Scriptable asks for calendar access: allow it. It publishes and comes
+   back to the converter, which shows what changed.
+6. Check the duties appear in the TEST calendars on the iPhone too, try
+   editing one, deleting one and re-publishing, and check alerts (below).
+
+Alerts: Settings, Apps, Calendar, Default Alert Times, Events, 2 hours before.
+This is a device-wide setting, so it may also affect other new events. Check
+whether a published TEST duty gets the alert.
+
+------------------------------------------------------------
+GOING LIVE (when you're happy)
+
+1. Remove the two old subscribed calendars on each device: Settings, Apps,
+   Calendar, Calendar Accounts, Subscribed Calendars, then delete each one.
+2. Create the live iCloud calendars, named exactly:
+     CAE - SIM Instruction
+     IFS - SIM Instruction
+   (Or rename the TEST calendars to these names, but they then hold the test
+   duties without the live record, so starting fresh is cleaner. Delete the
+   TEST calendars afterwards.)
+3. Rename roster2ical-v3.6.html to index.html on GitHub (keep your old
+   index.html as indexold if you like). The footer no longer says TEST MODE.
+4. Publish your rosters, oldest first, to rebuild history.
+5. Share each calendar with family: in Calendar, tap the (i) next to it,
+   Add Person, and turn Allow Editing off.
+6. Delete the Cloudflare Worker once everything works.
