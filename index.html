@@ -404,7 +404,7 @@
 
   <footer>
     Rosters are read on this device. Publishing sends the duties only to your own Cloudflare Workers, which write them into your iCloud calendars and your Xero draft invoices.<br>
-    v4.10 — built 2026-12-07<span id="testTag"></span>
+    v4.11 — built 2026-12-07<span id="testTag"></span>
   </footer>
 </div>
 
@@ -1740,8 +1740,9 @@ function scheduleInv(){
 // ---- invoicing a month ----
 const fmtMoney = n => '£' + Number(n || 0).toLocaleString('en-GB', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const todayIso = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
-// The month list shows only months with saved duties not yet on an invoice (including months
-// still to come), for the chosen company, e.g. "December 2026 · 2 to invoice, 3 still to come".
+// The month list shows months with saved duties not yet on an invoice (including months still to come),
+// e.g. "December 2026 · 2 duties to invoice (3 not trained yet)", and months whose duties are all on an
+// open draft, e.g. "December 2026 · 5 duties on draft INV-1083", so each duty can still be marked.
 var invMonths = null;
 async function loadMonths(preferMonth){
   const sel = document.getElementById('invMonth'), comp = document.getElementById('invCompany').value;
@@ -1751,18 +1752,24 @@ async function loadMonths(preferMonth){
   const keep = preferMonth || sel.value;
   sel.innerHTML = '';
   const list = (invMonths || []).filter(m => m.company === comp);
-  if(list.length > 1){ const o = document.createElement('option'); o.value = 'all'; o.textContent = 'All ' + list.length + ' months (one invoice each)'; sel.appendChild(o); }
+  // Months with something to send (new, cancelled or deleted-in-Xero duties) versus months whose duties are
+  // all already on an open draft (listed so each duty can still be reviewed and marked client direct or not).
+  const needsSend = m => (m.waiting + m.toCome + (m.toRemove || 0)) > 0;
+  const needs = list.filter(needsSend);
+  if(needs.length > 1){ const o = document.createElement('option'); o.value = 'all'; o.textContent = 'All ' + needs.length + ' months (one invoice each)'; sel.appendChild(o); }
   list.forEach(m => {
-    const o = document.createElement('option'); o.value = m.month;
+    const o = document.createElement('option'); o.value = m.month; o.dataset.needs = needsSend(m) ? '1' : '0';
     const n = m.waiting + m.toCome, bits = [];
     if(n) bits.push(n + ' dut' + (n === 1 ? 'y' : 'ies') + ' to invoice' + (m.toCome ? ' (' + m.toCome + ' not trained yet)' : ''));
     if(m.toRemove) bits.push(m.toRemove + ' cancelled');
     if(m.gone && m.gone.length) bits.push(m.gone.join(', ') + ' deleted in Xero');
+    if(m.onDraft) bits.push(m.onDraft + ' dut' + (m.onDraft === 1 ? 'y' : 'ies') + ' on draft ' + (m.drafts || []).join(', '));
     o.textContent = m.label + ' · ' + bits.join(', '); sel.appendChild(o);
   });
   if(!list.length){ const o = document.createElement('option'); o.value = ''; o.textContent = invMonths ? 'Nothing waiting' : '—'; sel.appendChild(o); }
-  if(keep && (keep === 'all' ? list.length > 1 : list.some(m => m.month === keep))) sel.value = keep;
-  else if(list.length > 1) sel.value = 'all';   // e.g. a roster that runs into the next month
+  if(keep && (keep === 'all' ? needs.length > 1 : list.some(m => m.month === keep))) sel.value = keep;
+  else if(needs.length > 1) sel.value = 'all';   // e.g. a roster that runs into the next month
+  else if(needs.length) sel.value = needs[0].month;
   else if(list.length) sel.value = list[0].month;
   sel.disabled = !list.length;
 }
@@ -1780,7 +1787,7 @@ async function refreshInvoicing(preferMonth){ await loadMonths(preferMonth); che
 function chosenMonths(){
   const v = document.getElementById('invMonth').value;
   if(v !== 'all') return v ? [v] : [];
-  return [...document.getElementById('invMonth').options].map(o => o.value).filter(m => m && m !== 'all');
+  return [...document.getElementById('invMonth').options].filter(o => o.value && o.value !== 'all' && o.dataset.needs === '1').map(o => o.value);
 }
 function monthReq(){
   return {company: document.getElementById('invCompany').value, months: chosenMonths(), today: todayIso(), test: TEST_MODE};
