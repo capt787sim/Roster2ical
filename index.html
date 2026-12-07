@@ -404,7 +404,7 @@
 
   <footer>
     Rosters are read on this device. Publishing sends the duties only to your own Cloudflare Workers, which write them into your iCloud calendars and your Xero draft invoices.<br>
-    v4.9 — built 2026-12-07<span id="testTag"></span>
+    v4.10 — built 2026-12-07<span id="testTag"></span>
   </footer>
 </div>
 
@@ -1411,8 +1411,6 @@ async function runCheck(){
   if(plan.matched && !plan.keptDeleted.length){ const n = document.createElement('div'); n.className = 'hint2'; n.textContent = 'Your calendar matches this roster.'; diffBox.appendChild(n); }
   const fl = document.createElement('label'); fl.style.cssText = 'display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:12px 0;';
   fl.innerHTML = '<input type="checkbox" id="forceAll" style="margin-top:2px"> <span>Start afresh: rewrite every duty in the roster file dates, putting back any you deleted in Calendar and replacing any edits</span>';
-  diffBox.appendChild(fl);
-  const fa = document.getElementById('forceAll'); fa.checked = forceChecked; fa.addEventListener('change', () => scheduleCheck(0));
   const btn = document.createElement('button');
   const nothing = plan.matched && !forceChecked;
   btn.className = plan.needsConfirm ? 'danger' : (nothing ? 'secondary' : 'good');
@@ -1425,6 +1423,10 @@ async function runCheck(){
   del.style.color = 'var(--danger)';
   row.append(btn, del);
   diffBox.appendChild(row);
+  // Start afresh sits under the two buttons.
+  fl.style.margin = '14px 0 0';
+  diffBox.appendChild(fl);
+  const fa = document.getElementById('forceAll'); fa.checked = forceChecked; fa.addEventListener('change', () => scheduleCheck(0));
   pendingPlan = {req, plan};
   btn.addEventListener('click', () => publish(btn));
   del.addEventListener('click', () => deleteAll(del));
@@ -1755,6 +1757,7 @@ async function loadMonths(preferMonth){
     const n = m.waiting + m.toCome, bits = [];
     if(n) bits.push(n + ' dut' + (n === 1 ? 'y' : 'ies') + ' to invoice' + (m.toCome ? ' (' + m.toCome + ' not trained yet)' : ''));
     if(m.toRemove) bits.push(m.toRemove + ' cancelled');
+    if(m.gone && m.gone.length) bits.push(m.gone.join(', ') + ' deleted in Xero');
     o.textContent = m.label + ' · ' + bits.join(', '); sel.appendChild(o);
   });
   if(!list.length){ const o = document.createElement('option'); o.value = ''; o.textContent = invMonths ? 'Nothing waiting' : '—'; sel.appendChild(o); }
