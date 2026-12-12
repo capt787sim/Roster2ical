@@ -278,7 +278,7 @@
       </div>
       <div class="field" style="grid-column:1 / -1;">
         <label>Subject prefix</label>
-        <input type="text" id="setSubjectPrefix" value="IFS ">
+        <input type="text" id="setSubjectPrefix" value="FSI ">
       </div>
     </div>
     <button class="secondary" id="applySettings">Re-apply settings to loaded spreadsheet</button>
@@ -318,7 +318,7 @@
     <h2>Invoice in Xero</h2>
     <div class="hint2">Each roster you publish to your calendar is also saved for invoicing (loading it again never counts a duty twice). Nothing goes to Xero until you send it here: every saved duty in a month, trained or not, goes on that month's invoice, with weekend and unsocial hours uplifts where they apply. Publish a changed roster and send again, and the invoice is updated while it's still a draft.</div>
     <div style="display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;max-width:520px;margin-top:4px;">
-      <div class="field"><label for="invCompany">Company</label><select id="invCompany"><option value="CAE">CAE</option><option value="IFS">IFS</option></select></div>
+      <div class="field"><label for="invCompany">Company</label><select id="invCompany"><option value="CAE">CAE</option><option value="FSI">FSI</option></select></div>
       <div class="field"><label for="invMonth">Month</label><select id="invMonth"></select></div>
     </div>
     <div id="invBox" class="diff"></div>
@@ -359,16 +359,16 @@
       <div class="row"><button class="secondary small" id="saveInvUrl">Save on this device</button></div>
       <div class="xero-line" id="xeroConn"></div>
       <div class="field"><label for="contactCAE">Xero contact for CAE</label><input type="text" id="contactCAE" placeholder="Exactly as named in Xero"></div>
-      <div class="field"><label for="contactIFS">Xero contact for IFS</label><input type="text" id="contactIFS" placeholder="Exactly as named in Xero"></div>
-      <div class="field"><label for="refIFS">IFS reference</label><input type="text" id="refIFS" placeholder="PO 4500052776"></div>
+      <div class="field"><label for="contactFSI">Xero contact for FSI</label><input type="text" id="contactFSI" placeholder="Exactly as named in Xero"></div>
+      <div class="field"><label for="refFSI">FSI reference</label><input type="text" id="refFSI" placeholder="PO 4500052776"></div>
       <div class="field"><label for="refCAEDirect">CAE reference: client direct</label><input type="text" id="refCAEDirect" placeholder="9015 5223000"></div>
       <div class="field"><label for="refCAENonDirect">CAE reference: non-client direct</label><input type="text" id="refCAENonDirect" placeholder="9015 5223005"></div>
       <div class="field"><label>Prices (before VAT)</label>
         <div class="rates">
           <div class="rt">CAE full flight sim (FFS)</div><div class="money"><span>£</span><input type="number" step="0.01" min="0" inputmode="decimal" id="pCAEFFS"></div>
           <div class="rt">CAE fixed base sim (MCC, APS MCC)</div><div class="money"><span>£</span><input type="number" step="0.01" min="0" inputmode="decimal" id="pCAEMCC"></div>
-          <div class="rt">IFS full flight sim (FFS)</div><div class="money"><span>£</span><input type="number" step="0.01" min="0" inputmode="decimal" id="pIFSFFS"></div>
-          <div class="rt">IFS fixed base sim (FBS, MCC)</div><div class="money"><span>£</span><input type="number" step="0.01" min="0" inputmode="decimal" id="pIFSFBS"></div>
+          <div class="rt">FSI full flight sim (FFS)</div><div class="money"><span>£</span><input type="number" step="0.01" min="0" inputmode="decimal" id="pFSIFFS"></div>
+          <div class="rt">FSI fixed base sim (FBS, MCC)</div><div class="money"><span>£</span><input type="number" step="0.01" min="0" inputmode="decimal" id="pFSIFBS"></div>
           <div class="rt">Weekend uplift</div><div class="money"><span>£</span><input type="number" step="0.01" min="0" inputmode="decimal" id="pWeekend"></div>
           <div class="rt">Unsocial hours uplift</div><div class="money"><span>£</span><input type="number" step="0.01" min="0" inputmode="decimal" id="pUnsocial"></div>
         </div></div>
@@ -404,7 +404,7 @@
 
   <footer>
     Rosters are read on this device. Publishing sends the duties only to your own Cloudflare Workers, which write them into your iCloud calendars and your Xero draft invoices.<br>
-    v4.11 — built 2026-12-07<span id="testTag"></span>
+    v4.12 — built 2026-12-12<span id="testTag"></span>
   </footer>
 </div>
 
@@ -417,7 +417,7 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs
 let events = [];
 let lastXlsxRows = null; // cached raw spreadsheet rows so xlsx settings can be re-applied without re-uploading
 let loadedKind = null;   // 'pdf' | 'xlsx'
-let company = null;      // which company the roster came from: 'CAE' | 'IFS' (worked out from the file's contents)
+let company = null;      // which company the roster came from: 'CAE' | 'FSI' (worked out from the file's contents)
 let rosterPeriod = null; // {from, to} when the roster states its own period
 
 const statusEl = document.getElementById('status');
@@ -469,7 +469,7 @@ function addDays(iso, n){
 function dateTimeParts(d){
   return { date: `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`, time: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
 }
-// One calendar feed per company. ACRON is now IFS.
+// One calendar feed per company. ACRON (and IFS) are now FSI.
 // While testing (page opened as anything other than index.html) it publishes to separate TEST calendars,
 // so the live calendars are never touched. Renamed to index.html, it uses the real ones.
 const TEST_MODE = !/(^|\/)(index\.html)?$/i.test(location.pathname);
@@ -478,7 +478,7 @@ const COMPANIES = {
   // geo = the exact map position saved with each duty (gives the map and Time to Leave).
   CAE: {cal: 'CAE Instructor' + CAL_SUFFIX, feed: 'cae', address: 'CAE, Diamond Point, Fleming Way, Northgate, Crawley RH10 9DP',
         geo: {lat: 51.1351391, lon: -0.1751707, title: 'CAE Training & Services', address: 'Diamond Point, Fleming Way, Northgate, Crawley, RH10 9DP, England'}},
-  IFS: {cal: 'IFS Instructor' + CAL_SUFFIX, feed: 'ifs', address: 'London Training Centre, 2-3 Gatwick Road, Crawley RH10 9BG', geo: null} };
+  FSI: {cal: 'FSI Instructor' + CAL_SUFFIX, feed: 'fsi', address: 'London Training Centre, 2-3 Gatwick Road, Crawley RH10 9BG', geo: null} };
 function getGeneralSettings(){
   return {
     calName: company ? COMPANIES[company].cal : ''
@@ -782,7 +782,7 @@ function parsePdfPages(pages){
 
     const title = 'CAE-' + courseCode;
     const noteLines = clientList.map((c, i) => `Student ${i + 1}: ${c.name}`);
-    // The simulator's own times, shown in brackets after it in the roster (as IFS notes already have).
+    // The simulator's own times, shown in brackets after it in the roster (as FSI notes already have).
     if(resM){ noteLines.push(''); noteLines.push(`Sim Start: ${resM[2]}`); noteLines.push(`Sim End: ${resM[3]}`); }
     const attendeesText = clientList.map(c => c.name).join('; ');
 
@@ -975,7 +975,7 @@ function xlsxEventsToUnified(rawEvents, cols){
       attendees: (evt.attendees||[]).join('; '),
       description: descLines.join('\n'),
       // What the invoice needs, all in UK time: the sim session, and the duty from report to off duty.
-      billing: {company: 'IFS', session: evt.task.replace(/\s+/g, ' '), sim: evt.resource, priceCode: evt.task + ' ' + (evt.taskCode || ''),
+      billing: {company: 'FSI', session: evt.task.replace(/\s+/g, ' '), sim: evt.resource, priceCode: evt.task + ' ' + (evt.taskCode || ''),
                 trainees: evt.attendees || [], start: localIso(evt.start), end: localIso(evt.end),
                 dutyStart: localIso(report), dutyEnd: localIso(offDuty)}
     };
@@ -989,7 +989,7 @@ function reparseXlsx(){
   const headerIdx = findXlsxHeaderRow(lastXlsxRows, cols);
   if(headerIdx === -1){
     company = null;
-    setStatus("This roster isn't from a company the converter recognises (CAE or IFS). Please check the file, or send a sample so it can be added.", 'err');
+    setStatus("This roster isn't from a company the converter recognises (CAE or FSI). Please check the file, or send a sample so it can be added.", 'err');
     events = [];
     renderTable();
     return;
@@ -1004,7 +1004,7 @@ function reparseXlsx(){
     return;
   }
   events = xlsxEventsToUnified(raw, cols).map(renameAcron);
-  company = 'IFS';
+  company = 'FSI';
   rosterPeriod = null;
   setStatus(`Parsed ${events.length} event${events.length===1?'':'s'} from spreadsheet — review the table, then publish.`, 'ok');
   renderTable();
@@ -1198,9 +1198,9 @@ document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () =>
 showTab((() => { try{ return localStorage.getItem('r2i.tab') === 'inv' ? 'inv' : 'cal'; }catch(e){ return 'cal'; } })());
 document.getElementById('scrim').addEventListener('click', closeSettings);
 document.addEventListener('keydown', ev => { if(ev.key === 'Escape') closeSettings(); });
-// ACRON is now known as IFS: rename it wherever it appears in an event.
+// ACRON and IFS are now known as FSI: rename them wherever they appear in an event.
 function renameAcron(e){
-  const fix = v => typeof v === 'string' ? v.replace(/\bACRON\b/gi, 'IFS').replace(/\bIFS(\s+IFS\b)+/g, 'IFS') : v;
+  const fix = v => typeof v === 'string' ? v.replace(/\bACRON\b/gi, 'FSI').replace(/\bIFS\b/g, 'FSI').replace(/\bFSI(\s+FSI\b)+/g, 'FSI') : v;
   return {...e, title: fix(e.title), location: fix(e.location), description: fix(e.description), attendees: fix(e.attendees)};
 }
 
@@ -1590,13 +1590,13 @@ function renderXeroConn(){
     s.className = 'no'; s.textContent = 'Xero not connected'; box.appendChild(s);
     box.appendChild(btn('Connect to Xero', connectXero, 'small'));
   }
-  ['CAE', 'IFS'].forEach(c => { const el = document.getElementById('contact' + c); if(document.activeElement !== el) el.value = xeroStatus.settings.contacts[c] || ''; });
+  ['CAE', 'FSI'].forEach(c => { const el = document.getElementById('contact' + c); if(document.activeElement !== el) el.value = xeroStatus.settings.contacts[c] || ''; });
   const st = xeroStatus.settings, setv = (id, v) => { const el = document.getElementById(id); if(document.activeElement !== el) el.value = v == null ? '' : v; };
   const m2 = v => v == null ? '' : Number(v).toFixed(2);
   setv('acctCode', st.account); setv('taxCode', st.taxType);
-  setv('refIFS', st.refs.IFS); setv('refCAEDirect', st.refs.CAEDirect); setv('refCAENonDirect', st.refs.CAENonDirect);
-  setv('pCAEFFS', m2(st.prices.CAE.FFS)); setv('pCAEMCC', m2(st.prices.CAE.MCC)); setv('pIFSFFS', m2(st.prices.IFS.FFS));
-  setv('pIFSFBS', m2(st.prices.IFS.FBS)); setv('pWeekend', m2(st.prices.weekend)); setv('pUnsocial', m2(st.prices.unsocial));
+  setv('refFSI', st.refs.FSI); setv('refCAEDirect', st.refs.CAEDirect); setv('refCAENonDirect', st.refs.CAENonDirect);
+  setv('pCAEFFS', m2(st.prices.CAE.FFS)); setv('pCAEMCC', m2(st.prices.CAE.MCC)); setv('pFSIFFS', m2(st.prices.FSI.FFS));
+  setv('pFSIFBS', m2(st.prices.FSI.FBS)); setv('pWeekend', m2(st.prices.weekend)); setv('pUnsocial', m2(st.prices.unsocial));
 }
 async function loadXeroStatus(){
   if(!invConfig()){ xeroStatus = null; renderXeroConn(); return null; }
@@ -1614,9 +1614,9 @@ async function connectXero(){
 }
 document.getElementById('saveXero').addEventListener('click', async () => {
   const v = id => document.getElementById(id).value;
-  const body = {contacts: {CAE: v('contactCAE'), IFS: v('contactIFS')}, account: v('acctCode'), taxType: v('taxCode'),
-                refs: {IFS: v('refIFS'), CAEDirect: v('refCAEDirect'), CAENonDirect: v('refCAENonDirect')},
-                prices: {CAE: {FFS: v('pCAEFFS'), MCC: v('pCAEMCC')}, IFS: {FFS: v('pIFSFFS'), FBS: v('pIFSFBS')}, weekend: v('pWeekend'), unsocial: v('pUnsocial')}};
+  const body = {contacts: {CAE: v('contactCAE'), FSI: v('contactFSI')}, account: v('acctCode'), taxType: v('taxCode'),
+                refs: {FSI: v('refFSI'), CAEDirect: v('refCAEDirect'), CAENonDirect: v('refCAENonDirect')},
+                prices: {CAE: {FFS: v('pCAEFFS'), MCC: v('pCAEMCC')}, FSI: {FFS: v('pFSIFFS'), FBS: v('pFSIFBS')}, weekend: v('pWeekend'), unsocial: v('pUnsocial')}};
   try{ xeroStatus = await invRequest('/api/settings', body); renderXeroConn(); renderRates(true); xeroNote('Saved.', 'ok'); checkMonth(); }
   catch(err){ xeroNote(err.message, 'err'); }
 });
@@ -1664,7 +1664,7 @@ function utcToUk(iso){
 }
 function invoiceLines(e){
   const st = xeroStatus ? xeroStatus.settings : null;
-  const prices = st ? st.prices : {CAE: {}, IFS: {}};
+  const prices = st ? st.prices : {CAE: {}, FSI: {}};
   const holidays = new Set((xeroStatus && xeroStatus.holidays) || []);
   const b = e.billing;
   if(!b){ // added by hand, or a roster line the converter couldn't read
@@ -1672,16 +1672,16 @@ function invoiceLines(e){
     return {lines: [{k: 'main', text, amount: null}], unknown: true};
   }
   let dateTime;
-  if(b.company === 'IFS'){ // shown in UTC, converted from the roster's UK times
+  if(b.company === 'FSI'){ // shown in UTC, converted from the roster's UK times
     const s = utcText(b.start), f = utcText(b.end);
     dateTime = dMy(s.date) + ' ' + hm4(s.time) + ' - ' + hm4(f.time) + 'z';
   }
   else dateTime = dMy(b.start) + ' ' + hm4(tm(b.start)) + ' - ' + hm4(tm(b.end));
   const text = ['Session: ' + (b.session || e.title || 'Duty'), 'Date/Time: ' + dateTime, 'Sim: ' + (b.sim || ''), 'Trainees: ' + (b.trainees || []).join(', ')].join('\n');
   let price = null;
-  if(b.company === 'IFS'){
-    if(/FFS/i.test(b.priceCode)) price = prices.IFS.FFS;
-    else if(/FBS|MCC/i.test(b.priceCode)) price = prices.IFS.FBS;
+  if(b.company === 'FSI'){
+    if(/FFS/i.test(b.priceCode)) price = prices.FSI.FFS;
+    else if(/FBS|MCC/i.test(b.priceCode)) price = prices.FSI.FBS;
   } else {
     if(/FFS/i.test(b.priceCode)) price = prices.CAE.FFS;
     else if(/MCC/i.test(b.priceCode)) price = prices.CAE.MCC;
@@ -1690,13 +1690,13 @@ function invoiceLines(e){
   if(price == null) return {lines, unknown: true};
   // Uplifts, all in UK time. Weekend: from the sim session's start and end.
   // Unsocial hours: from the duty's start and finish (report and off duty times).
-  const ifs = b.company === 'IFS';
+  const fsi = b.company === 'FSI';
   const simS = b.start, simE = b.end;
   const dutS = b.dutyStart || simS, dutE = b.dutyEnd || simE;
   const sDay = dow(simS), eDay = dow(simE), sT = tm(simS), eT = tm(simE);
   const dutyPastMidnight = dutE.slice(0, 10) > dutS.slice(0, 10);
   let weekend, unsocial;
-  if(ifs){
+  if(fsi){
     weekend = ((sDay === 6 && sT >= '06:00') || sDay === 0) && (eDay === 6 || (eDay === 0 && eT <= '23:00'));
     unsocial = tm(dutS) < '06:00' || dutyPastMidnight || tm(dutE) > '23:30';
   } else {
@@ -1774,7 +1774,7 @@ async function loadMonths(preferMonth){
   sel.disabled = !list.length;
 }
 (function(){
-  try{ const c = localStorage.getItem('r2i.invCompany'); if(c) document.getElementById('invCompany').value = c; }catch(e){}
+  try{ const c = localStorage.getItem('r2i.invCompany'); if(c) document.getElementById('invCompany').value = c === 'IFS' ? 'FSI' : c; }catch(e){}
   document.getElementById('invCompany').addEventListener('change', async () => {
     try{ localStorage.setItem('r2i.invCompany', document.getElementById('invCompany').value); }catch(e){}
     invResult.innerHTML = ''; await loadMonths(); checkMonth();
@@ -2061,7 +2061,7 @@ function handleFile(file){
     handlePdfFile(file).catch(err => {
       console.error(err);
       company = null;
-      setStatus("This roster isn't from a company the converter recognises (CAE or IFS). Please check the file, or send a sample so it can be added.", 'err');
+      setStatus("This roster isn't from a company the converter recognises (CAE or FSI). Please check the file, or send a sample so it can be added.", 'err');
     });
   } else if(name.endsWith('.xlsx') || name.endsWith('.xls')){
     loadedKind = 'xlsx';
